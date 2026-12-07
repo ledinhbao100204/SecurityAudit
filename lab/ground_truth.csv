@@ -1,0 +1,33 @@
+case_id,host,rule_id,category,description,expected_status,expected_severity,attack_techniques,inject_hint
+GT-01,web-01,SSH-001,remote_access,SSH cho phép root đăng nhập,FAIL,high,T1110.001;T1078.003;T1021.004,PermitRootLogin yes trong /etc/ssh/sshd_config
+GT-02,web-01,SSH-002,remote_access,SSH cho phép đăng nhập bằng mật khẩu,FAIL,medium,T1110.001;T1021.004,PasswordAuthentication yes trong /etc/ssh/sshd_config
+GT-03,web-01,FW-001,firewall,Host firewall không bật,FAIL,medium,T1046,ufw disable
+GT-04,web-01,WEB-001,service_config,Nginx lộ phiên bản trong HTTP header,FAIL,low,T1592.002,server_tokens on; trong nginx.conf
+GT-05,web-01,PKG-001,software_version,Còn bản cập nhật bảo mật chưa cài,FAIL,medium,T1190,Không chạy apt upgrade sau khi cài
+GT-06,db-01,NET-001,network_exposure,PostgreSQL lắng nghe trên mọi interface,FAIL,high,T1046;T1213,listen_addresses = '*' trong postgresql.conf
+GT-07,db-01,DB-001,service_config,pg_hba.conf dùng trust cho cả dải mạng lab,FAIL,critical,T1078;T1213,host all all 10.10.10.0/24 trust
+GT-08,db-01,PWD-001,password_policy,Độ dài mật khẩu tối thiểu dưới 14 ký tự,FAIL,medium,T1110,minlen = 6 trong /etc/security/pwquality.conf
+GT-09,db-01,PWD-002,password_policy,Mật khẩu không bao giờ hết hạn,FAIL,low,T1078,Giữ mặc định PASS_MAX_DAYS 99999 trong /etc/login.defs
+GT-10,db-01,SVC-001,services,Dịch vụ telnet đang chạy,FAIL,high,T1040;T1110,Cài và bật telnetd
+GT-11,jump-01,PRIV-001,privilege,User thường có sudo NOPASSWD ALL,FAIL,high,T1548.003,ops ALL=(ALL) NOPASSWD: ALL trong /etc/sudoers.d/ops
+GT-12,jump-01,ACC-001,accounts,Tài khoản cũ không dùng chưa bị khoá,FAIL,medium,T1078.003,Tạo user olddev có mật khẩu và không khoá
+GT-13,jump-01,LOG-001,logging,auditd không chạy,FAIL,medium,T1685.004,Không cài hoặc dừng auditd
+GT-14,golden-01,SSH-001,remote_access,SSH cấm root đăng nhập,PASS,,,PermitRootLogin no
+GT-15,golden-01,SSH-002,remote_access,SSH chỉ cho đăng nhập bằng key,PASS,,,PasswordAuthentication no
+GT-16,golden-01,FW-001,firewall,UFW bật với default deny incoming,PASS,,,ufw default deny incoming && ufw enable
+GT-17,golden-01,WEB-001,service_config,Nginx ẩn phiên bản,PASS,,,server_tokens off;
+GT-18,golden-01,PKG-001,software_version,Đã cài đủ bản cập nhật bảo mật,PASS,,,apt update && apt upgrade
+GT-19,golden-01,PWD-001,password_policy,Độ dài mật khẩu tối thiểu 14,PASS,,,minlen = 14
+GT-20,golden-01,PWD-002,password_policy,Mật khẩu hết hạn sau tối đa 365 ngày,PASS,,,PASS_MAX_DAYS 365
+GT-21,golden-01,LOG-001,logging,auditd đang chạy,PASS,,,apt install auditd && systemctl enable --now auditd
+GT-22,ws-01,WIN-001,network_service,SMBv1 bật,FAIL,high,T1210;T1570,dism /enable-feature SMB1Protocol (WS-GT-1)
+GT-23,ws-01,WIN-003,remote_access,RDP bật nhưng không yêu cầu NLA,FAIL,high,T1021.001;T1110,RDP-Tcp UserAuthentication=0 (WS-GT-2)
+GT-24,ws-01,WIN-002,network_service,Máy chủ SMB không bắt buộc ký,FAIL,medium,T1557.001,Set-SmbServerConfiguration -RequireSecuritySignature $false (WS-GT-3)
+GT-25,ws-01,WIN-005,accounts,Tài khoản quản trị phụ helpdesk mật khẩu yếu,FAIL,high,T1078.003;T1110,net user helpdesk 123456 + Administrators (WS-GT-4)
+GT-26,ws-01,WIN-004,firewall,Tắt Windows Firewall profile Public,FAIL,medium,T1046,Set-NetFirewallProfile -Profile Public -Enabled False (WS-GT-5)
+GT-27,ws-01,WIN-008,patching,Tắt cập nhật tự động,FAIL,medium,T1190;T1210,AU NoAutoUpdate=1 (WS-GT-6)
+GT-28,ws-01,WIN-009,endpoint_protection,Defender bảo vệ thời gian thực bật,PASS,,,mặc định
+GT-29,ws-01,WIN-010,privilege,UAC bật,PASS,,,mặc định
+GT-30,ws-01,WIN-011,accounts,Guest bị vô hiệu hoá,PASS,,,mặc định
+GT-31,ws-01,WIN-006,password_policy,Độ dài mật khẩu tối thiểu 0 (mặc định Windows),FAIL,medium,T1110,mặc định Windows - không gài thêm
+GT-32,ws-01,WIN-007,password_policy,Không có ngưỡng khoá tài khoản (mặc định Windows),FAIL,medium,T1110.001,mặc định Windows - không gài thêm

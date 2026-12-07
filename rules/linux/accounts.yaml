@@ -1,0 +1,152 @@
+rules:
+  - id: ACC-001
+    title: Tài khoản không hoạt động đã bị khoá
+    category: accounts
+    severity: medium
+    likelihood: 2
+    impact: 3
+    description: Có tài khoản người dùng còn mật khẩu hiệu lực nhưng không đăng nhập trong thời gian dài hoặc chưa từng đăng nhập.
+    rationale: >
+      Tài khoản bị bỏ quên (nhân viên đã nghỉ, tài khoản thử nghiệm) ít được theo dõi,
+      mật khẩu thường cũ và yếu, là mục tiêu ưa thích để chiếm quyền mà không bị chú ý.
+    check: {fact: accounts.dormant_unlocked, op: empty}
+    evidence: [accounts.interactive_users]
+    remediation:
+      summary: Khoá hoặc xoá các tài khoản không còn dùng.
+      commands: |
+        sudo usermod -L <user> && sudo chage -E 0 <user>     # khoá và cho hết hạn
+        # hoặc xoá hẳn:  sudo userdel -r <user>
+      verify: >-
+        sudo passwd -S <user>   (cột thứ 2 phải là L)
+    references:
+      cis: Ensure inactive password lock is configured
+      attack: [T1078.003]
+
+  - id: ACC-002
+    title: Chỉ tài khoản root có UID 0
+    category: accounts
+    severity: critical
+    likelihood: 2
+    impact: 4
+    description: Có tài khoản khác root mang UID 0 (toàn quyền).
+    rationale: Tài khoản UID 0 thứ hai là cửa hậu kinh điển, có toàn quyền root nhưng khó bị phát hiện qua tên.
+    check: {fact: accounts.uid0_non_root, op: empty}
+    remediation:
+      summary: Điều tra nguồn gốc tài khoản, xoá hoặc đổi UID.
+      commands: |
+        awk -F: '$3 == 0 {print $1}' /etc/passwd
+        sudo userdel <user>    # sau khi đã điều tra
+      verify: >-
+        awk -F: '$3 == 0 {print $1}' /etc/passwd   (chỉ còn root)
+    references:
+      cis: Ensure root is the only UID 0 account
+      attack: [T1136.001, T1078.003]
+
+  - id: ACC-003
+    title: Không có tài khoản mật khẩu rỗng
+    category: accounts
+    severity: critical
+    likelihood: 3
+    impact: 4
+    description: Có tài khoản không đặt mật khẩu (trạng thái NP).
+    rationale: Tài khoản không mật khẩu có thể bị đăng nhập qua console hoặc su mà không cần xác thực.
+    check: {fact: accounts.empty_password, op: empty}
+    remediation:
+      summary: Khoá ngay các tài khoản không mật khẩu.
+      commands: |
+        sudo passwd -l <user>
+      verify: >-
+        sudo passwd -S -a | awk '$2 == "NP"'   (không được có dòng nào)
+    references:
+      cis: Ensure /etc/shadow password fields are not empty
+      attack: [T1078.003, T1110]
+
+  - id: PRIV-001
+    title: Không có người dùng được sudo toàn quyền mà không cần mật khẩu
+    category: privilege
+    severity: high
+    likelihood: 2
+    impact: 4
+    description: Cấu hình sudo cho phép người dùng chạy MỌI lệnh với quyền root mà không cần nhập mật khẩu (NOPASSWD ALL).
+    rationale: >
+      Chỉ cần chiếm được phiên của người dùng này (ví dụ qua SSH key bị lộ) là có ngay root,
+      không còn bước xác thực nào. Quyền NOPASSWD chỉ nên giới hạn ở lệnh cụ thể, như tài khoản audit
+      chỉ được chạy đúng một script đọc.
+    check: {fact: sudo.nopasswd_all, op: empty}
+    remediation:
+      summary: Bỏ NOPASSWD hoặc giới hạn về các lệnh cụ thể cần thiết.
+      commands: |
+        sudo visudo -f /etc/sudoers.d/<file>
+        # Sửa:  user ALL=(ALL) NOPASSWD: ALL
+        # Thành: user ALL=(ALL) ALL                       (bắt nhập mật khẩu)
+        # Hoặc:  user ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx
+      verify: sudo grep -rE 'NOPASSWD:\s*ALL' /etc/sudoers /etc/sudoers.d/ || echo OK
+    references:
+      cis: Ensure re-authentication for privilege escalation is not disabled globally
+      attack: [T1548.003]
+
+  - id: PWD-001
+    title: Chính sách độ phức tạp mật khẩu yêu cầu tối thiểu 14 ký tự
+    category: password_policy
+    severity: medium
+    likelihood: 2
+    impact: 2
+    description: Mô-đun pam_pwquality chưa bật hoặc độ dài mật khẩu tối thiểu nhỏ hơn 14.
+    rationale: Độ dài là yếu tố quyết định sức chống dò và bẻ khoá mật khẩu; 14 ký tự là mức CIS khuyến nghị.
+    check:
+      all:
+        - {fact: password.pwquality_enabled, op: is_true}
+        - {fact: password.minlen, op: gte, value: 14}
+    remediation:
+      summary: Cài libpam-pwquality (tự gắn vào PAM) và đặt minlen = 14.
+      commands: |
+        sudo apt-get install -y libpam-pwquality
+        echo 'minlen = 14' | sudo tee /etc/security/pwquality.conf.d/50-secaudit.conf
+      verify: grep pam_pwquality /etc/pam.d/common-password && grep -r minlen /etc/security/pwquality.conf*
+    references:
+      cis: Ensure password length is configured
+      attack: [T1110.001, T1110.003]
+
+  - id: PWD-002
+    title: Mật khẩu có thời hạn tối đa 365 ngày
+    category: password_policy
+    severity: low
+    likelihood: 1
+    impact: 2
+    description: Mật khẩu không bao giờ hết hạn (PASS_MAX_DAYS mặc định 99999) hoặc tài khoản hiện có vượt 365 ngày.
+    rationale: >
+      CIS yêu cầu giới hạn tuổi mật khẩu để hạn chế thời gian sử dụng mật khẩu đã lộ.
+      Lưu ý: NIST SP 800-63B không khuyến khích ép đổi định kỳ nếu không có dấu hiệu lộ; tổ chức có thể
+      ghi nhận ngoại lệ nếu đã áp dụng MFA hoặc chỉ dùng SSH key.
+    check:
+      all:
+        - {fact: password.login_defs_max_days, op: lte, value: 365}
+        - {fact: password.users_max_days_over_365, op: empty}
+    remediation:
+      summary: Đặt PASS_MAX_DAYS 365 cho tài khoản mới và áp dụng cho tài khoản hiện có.
+      commands: |
+        sudo sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS\t365/' /etc/login.defs
+        sudo chage -M 365 <user>
+      verify: grep ^PASS_MAX_DAYS /etc/login.defs && sudo chage -l <user>
+    references:
+      cis: Ensure password expiration is configured
+      attack: [T1078]
+
+  - id: PWD-003
+    title: Mật khẩu được băm bằng thuật toán mạnh (yescrypt / SHA-512)
+    category: password_policy
+    severity: medium
+    likelihood: 1
+    impact: 3
+    description: Thuật toán băm mật khẩu không phải yescrypt hoặc SHA-512.
+    rationale: Thuật toán cũ (MD5, DES) cho phép bẻ khoá hash mật khẩu rất nhanh nếu file shadow bị lộ.
+    check: {fact: password.hash_method, op: in, value: [yescrypt, gost_yescrypt, sha512]}
+    remediation:
+      summary: Dùng yescrypt (mặc định Ubuntu 22.04+) trong pam_unix và ENCRYPT_METHOD.
+      commands: |
+        sudo sed -i 's/^ENCRYPT_METHOD.*/ENCRYPT_METHOD YESCRYPT/' /etc/login.defs
+        # Kiểm tra dòng pam_unix.so trong /etc/pam.d/common-password có tham số yescrypt
+      verify: grep pam_unix /etc/pam.d/common-password
+    references:
+      cis: Ensure strong password hashing algorithm is configured
+      attack: [T1110.002]

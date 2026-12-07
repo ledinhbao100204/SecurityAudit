@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo tổng hợp — {{ r.run_id }}</title>
+<style>
+{% include "_style.css.j2" %}
+.lead{display:grid;grid-template-columns:1.45fr 1fr;gap:14px}
+.lead .summary{font-size:15.5px;line-height:1.7}
+.kpis2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cmp{margin-top:6px}.cmp .row{display:grid;grid-template-columns:200px 1fr 44px;align-items:center;gap:12px;margin:9px 0;font-size:13px}
+.stack{display:flex;height:22px;border-radius:5px;overflow:hidden;background:#edf0f3}
+.stack i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11.5px;font-weight:600}
+.stack .critical{background:var(--crit);color:#fff}.stack .high{background:var(--high);color:#fff}
+.stack .medium{background:#d9a514;color:#3a2a00}.stack .low{background:#8bb35a;color:#1d2e0a}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-top:4px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.chain{border-left:4px solid var(--accent);padding:14px 18px}
+.chain.b-critical-l{border-color:var(--crit)}.chain.b-high-l{border-color:var(--high)}
+.steps{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:10px 0}
+.step{background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;max-width:290px}
+.step .h{font-family:var(--mono);font-weight:600;font-size:12.5px}
+.arrow{align-self:center;color:var(--ink3);font-size:18px}
+.adj-raise{color:var(--crit);font-weight:600}.adj-lower{color:var(--pass);font-weight:600}.adj-keep{color:var(--ink3)}
+.chip{font-family:var(--mono);font-size:11.5px;background:#eef2f7;color:#2b3a4d;border-radius:4px;padding:1px 6px;margin:0 4px 3px 0;display:inline-block}
+.agentbox{background:#f4f7fc;border:1px solid #dbe4f2;border-radius:8px;padding:10px 12px}
+.agentbox .k{color:var(--accent)}
+.shift{font-size:12.5px;color:var(--ink2);margin-left:auto}
+.shift b{font-variant-numeric:tabular-nums}
+.agree-confirmed{color:var(--pass);font-weight:600}.agree-conflict{color:var(--fail);font-weight:600}.agree-single_source{color:var(--ink3)}
+.think{border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:6px 0;font-size:13px}
+.think .tc{font-family:var(--mono);font-size:12px;color:var(--accent)}
+.think.err{border-color:var(--fail)}
+.phasecard h3{margin:0 0 6px}
+@media (max-width:860px){.lead,.kpis2{grid-template-columns:1fr}.cmp .row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="eyebrow">Autonomous Security Audit · Báo cáo tổng hợp (kiểm tra cấu hình + AI agent)</div>
+  <h1>Báo cáo đánh giá cấu hình và tương quan rủi ro hệ thống</h1>
+  <div class="meta">
+    <span>Lần audit: <b class="mono">{{ r.run_id }}</b></span>
+    <span>Thu thập: <b>{{ r.started_at|fmt_time }}</b></span>
+    <span>Bộ rule: <b>{{ r.ruleset.name }} v{{ r.ruleset.version }}</b></span>
+    <span>Phạm vi: <b>{{ r.summary.hosts_assessed }}/{{ r.summary.hosts_total }} máy</b></span>
+    <span>Phân tích: <b>{{ a.model }}</b> · {{ a.steps }} bước · {{ a.repairs }} lần tự sửa{% if a.usage and a.usage.cost_usd is not none %} · {{ '%.2f'|format(a.usage.cost_usd) }} USD{% endif %}</span>
+  </div>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <a href="#tomtat">Tóm tắt</a><a href="#may">Theo máy</a><a href="#chuoi">Chuỗi tấn công</a><a href="#lotrinh">Lộ trình</a>
+  <a href="#uutien">Thứ tự ưu tiên</a><a href="#chitiet">Chi tiết phát hiện</a><a href="#nguonkhac">Nguồn bổ sung</a><a href="#phuluc">Phụ lục</a>
+</div></nav>
+<main><div class="wrap">
+
+{% if a.status != 'completed' %}<div class="card pad caution" style="margin-bottom:18px"><b>Phân tích của agent chưa hoàn tất</b> ({{ a.status }}){% if a.error %}: {{ a.error }}{% endif %}. Các phần do agent viết có thể thiếu.</div>{% endif %}
+
+{% if a.event %}{% set E = a.event %}{% set EA = a.event_assessment or {} %}
+<div class="card pad" style="border-left:5px solid var(--crit);margin-bottom:22px">
+  <div class="k" style="color:var(--crit)">Kiểm toán do cảnh báo SIEM kích hoạt</div>
+  <div style="font-size:15.5px"><b>{{ E.description }}</b>{% if E.level %} <span class="badge b-critical">mức {{ E.level }}</span>{% endif %}
+    trên <span class="mono">{{ E.host }}</span>{% if E.srcip %} từ <span class="mono">{{ E.srcip }}</span>{% endif %}{% if E.time %} · {{ E.time }}{% endif %}{% if E.rule_id %} · rule {{ E.rule_id }}{% endif %}</div>
+  {% if EA %}<div style="margin-top:8px">{{ EA.explanation }}</div>
+    <div style="margin-top:6px">Điểm yếu bị lợi dụng: {% for f in EA.related_findings %}<a class="chip" href="#f-{{ f|replace(':', '-') }}">{{ f }}</a>{% endfor %}</div>
+    {% if EA.urgent_actions %}<ul style="margin:6px 0 0 18px">{% for x in EA.urgent_actions %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}{% endif %}
+</div>
+{% endif %}
+
+{# ======================= TÓM TẮT ======================= #}
+<section id="tomtat">
+  <h2>Tóm tắt kết quả kiểm toán</h2>
+  <p class="sub">Đoạn văn do AI agent viết sau khi xem toàn bộ phát hiện, ngữ cảnh tài sản, luồng mạng và các nguồn kiểm tra độc lập; mọi tham chiếu trong đó đã qua bộ kiểm chứng.</p>
+  <div class="lead">
+    <div class="card pad summary">{{ a.summary or '—' }}</div>
+    <div class="kpis2">
+      <div class="card pad kpi">
+        <div class="label">Điểm tuân thủ</div>
+        {% set c = r.summary.compliance %}
+        <div class="big">{{ '%.1f'|format(c) if c is not none else '—' }}<span style="font-size:16px;color:var(--ink3)">/100</span></div>
+        <div class="bar"><i style="width:{{ c or 0 }}%;background:{{ '#1f7a4d' if (c or 0) >= 90 else '#7a9a1d' if (c or 0) >= 75 else '#c58a06' if (c or 0) >= 60 else '#b42318' }}"></i></div>
+      </div>
+      <div class="card pad kpi">
+        <div class="label">Chuỗi tấn công</div>
+        <div class="big">{{ a.chains|length }}</div>
+        <div class="note">{% set crit = a.chains|selectattr('band', 'equalto', 'critical')|list %}{{ crit|length }} mức nghiêm trọng</div>
+      </div>
+      <div class="card pad kpi">
+        <div class="label">Phát hiện</div>
+        <div class="big">{{ r.summary.findings_total }}</div>
+        <div class="note">{{ d.adjust.raise or 0 }} nâng · {{ d.adjust.keep or 0 }} giữ · {{ d.adjust.lower or 0 }} hạ mức</div>
+      </div>
+      <div class="card pad kpi">
+        <div class="label">Rủi ro cao nhất</div>
+        {% if d.top_item %}<div class="big">{{ d.top_item.likelihood * d.top_item.impact }}<span style="font-size:16px;color:var(--ink3)">/25</span></div>
+        <div class="note mono">{{ d.top_item.finding_id }}</div>{% else %}<div class="big">—</div>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="card pad" style="margin-top:14px">
+    <h3>Phân bố mức rủi ro: công thức cố định so với agent đánh giá theo ngữ cảnh</h3>
+    <div class="cmp">
+    {% for c in d.compare %}
+      <div class="row"><div>{{ c.label }}</div>
+        <div class="stack">{% for p in c.parts if p.n %}<i class="{{ p.band }}" style="width:{{ p.pct }}%" title="{{ BAND_LABELS[p.band] }}: {{ p.n }}">{{ p.n }}</i>{% endfor %}</div>
+        <div class="num muted">{{ c.total }}</div></div>
+    {% endfor %}
+    </div>
+    <div class="legend"><span style="--c:var(--crit)">Nghiêm trọng</span><span style="--c:var(--high)">Cao</span><span style="--c:#d9a514">Trung bình</span><span style="--c:#8bb35a">Thấp</span>
+      <span style="--c:transparent;color:var(--ink3)">Đối chiếu nguồn: {{ d.agree.confirmed or 0 }} xác nhận · {{ d.agree.single_source or 0 }} chỉ rule · {{ d.agree.conflict or 0 }} mâu thuẫn</span></div>
+  </div>
+</section>
+
+{# ======================= THEO MÁY ======================= #}
+<section id="may">
+  <h2>Kết quả theo máy</h2>
+  <p class="sub">Sắp theo rủi ro cao nhất do agent đánh giá. Điểm tuân thủ là kết quả tất định của bộ rule; Lynis, OpenVAS và Wazuh SCA là các nguồn độc lập.</p>
+  <div class="card" style="overflow-x:auto"><table>
+    <thead><tr><th>Máy</th><th>Vai trò · vùng</th><th>Điểm tuân thủ</th><th>Phát hiện</th><th class="num">Rủi ro cao nhất<br>tầng 1 → agent</th><th>Lynis</th><th>OpenVAS<br>NT/C/TB/T</th><th>Wazuh SCA</th></tr></thead>
+    <tbody>
+    {% for x in d.hosts %}{% set h = x.h %}
+      <tr>
+        <td><a href="#h-{{ h.asset.id }}"><b class="mono">{{ h.asset.id }}</b></a><div class="muted" style="font-size:12px">{{ h.asset.os }}</div></td>
+        <td>{{ h.asset.role }}<div class="muted" style="font-size:12px">{{ x.asset.zone or '' }} · {{ EXPOSURE_LABELS.get(h.asset.exposure, h.asset.exposure) }} · quan trọng: {{ SEVERITY_LABELS[h.asset.criticality]|lower }}</div></td>
+        {% if h.score and h.score.compliance is not none %}{% set c = h.score.compliance %}
+        <td style="min-width:140px"><b>{{ '%.1f'|format(c) }}</b> <span class="muted">({{ h.score.status_counts.PASS }}/{{ h.score.status_counts.PASS + h.score.status_counts.FAIL }} đạt)</span>
+          <div class="bar"><i style="width:{{ c }}%;background:{{ '#1f7a4d' if c >= 90 else '#7a9a1d' if c >= 75 else '#c58a06' if c >= 60 else '#b42318' }}"></i></div></td>
+        <td>{{ h.findings|length }}</td>
+        <td class="num">{{ h.score.max_risk or '—' }} → {% if x.agent_max is not none %}<span class="badge b-{{ band_of(x.agent_max) }}">{{ x.agent_max }}</span>{% else %}—{% endif %}</td>
+        {% else %}
+        <td colspan="3" class="muted">Không thu thập cấu hình ({{ {'skipped':'bỏ qua','failed':'thất bại','partial':'một phần'}.get(h.collection.status, h.collection.status) }}){% if x.other %}; agent đánh giá {{ x.other|length }} kết quả nguồn ngoài{% endif %}</td>
+        {% endif %}
+        <td>{% set L = h.sources.get('lynis') %}{% if L and L.present and L.hardening_index is not none %}{{ L.hardening_index }}/100<div class="muted" style="font-size:12px">{{ L.warnings|length }} cảnh báo</div>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="num">{% set O = h.sources.get('openvas') %}{% if O %}{{ O.counts.critical }}/{{ O.counts.high }}/{{ O.counts.medium }}/{{ O.counts.low }}<div class="muted" style="font-size:12px">{% for k, v in O.auth.items() %}{{ k|upper }} {{ '✓' if v == 'success' else '✗' }} {% endfor %}</div>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% set W = h.sources.get('wazuh') %}{% if W and W.policies %}{% for p in W.policies %}{{ p.score }}%{% if not loop.last %}, {% endif %}{% endfor %}<div class="muted" style="font-size:12px">{{ W.counts.failed }} check lỗi</div>{% elif W %}<span class="muted">chưa có policy</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+
+{# ======================= CHUỖI ======================= #}
+<section id="chuoi">
+  <h2>Chuỗi tấn công xuyên máy</h2>
+  <p class="sub">Mỗi bước chuyển máy được bộ kiểm chứng xác nhận là đi qua một luồng mạng có trong chính sách (network_policy). "Sửa trước" là các phát hiện cắt đứt chuỗi.</p>
+  {% for c in a.chains %}
+  <div class="card chain b-{{ c.band }}-l" style="margin-bottom:12px">
+    <div><span class="badge b-{{ c.band }}">{{ BAND_LABELS[c.band] }} · {{ c.likelihood }}×{{ c.impact }}</span>
+      <b style="margin-left:8px">{{ c.id }} — {{ c.name }}</b> <span class="muted">· mục tiêu: {{ c.target }}</span></div>
+    <div class="steps">
+      <div class="step"><div class="h">{{ c.entry_point }}</div><div class="muted">điểm vào</div></div>
+      {% for s in c.steps %}<div class="arrow">→</div>
+      <div class="step"><div class="h">{{ s.host }}{% if s.via_flow %} <span class="muted">qua {{ s.via_flow }}</span>{% endif %}</div>
+        <div><a class="mono" href="{{ s.technique|attack_url }}" target="_blank" rel="noopener">{{ s.technique }}</a>
+          {% for f in s.finding_ids %} · <a class="mono" href="#f-{{ f|replace(':', '-') }}" title="{{ ext[f].name if f in ext else '' }}">{{ f.split(':', 1)[1] }}</a>{% endfor %}</div>
+        <div>{{ s.explanation }}</div></div>
+      {% endfor %}
+    </div>
+    <div>{{ c.narrative }}</div>
+    <div style="margin-top:6px"><b>Sửa trước để cắt chuỗi:</b> {% for f in c.break_points %}<a class="chip" href="#f-{{ f|replace(':', '-') }}">{{ f }}</a>{% endfor %}</div>
+  </div>
+  {% else %}<p class="muted">Agent không đưa ra chuỗi tấn công nào.</p>{% endfor %}
+</section>
+
+{# ======================= LỘ TRÌNH ======================= #}
+<section id="lotrinh">
+  <h2>Lộ trình xử lý ưu tiên</h2>
+  <p class="sub">Agent chia việc khắc phục theo giai đoạn: giai đoạn đầu tập trung vào điểm cắt chuỗi và lỗi nghiêm trọng. Lệnh khắc phục cụ thể nằm ở từng phát hiện.</p>
+  {% for ph, label in PHASES.items() %}{% set its = (a.roadmap or [])|selectattr('phase', 'equalto', ph)|list %}
+  {% if its %}
+  <div class="phase p-{{ {'immediate':'critical','short_term':'high','medium_term':'medium'}[ph] }} phasecard">
+    <h3>{{ label }}</h3>
+    {% for st in its %}
+    <div style="margin:6px 0 14px">
+      <b>{{ st.title }}</b> <span class="muted">· {{ st.rationale }}</span>
+      <ul style="margin:6px 0 4px 18px">{% for act in st.actions %}<li>{{ act }}</li>{% endfor %}</ul>
+      <div>{% for f in st.finding_ids %}<a class="chip" href="#f-{{ f|replace(':', '-') }}">{{ f }}</a>{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}{% endfor %}
+  {% if not a.roadmap %}<p class="muted">Lần chạy này chưa có lộ trình.</p>{% endif %}
+</section>
+
+{# ======================= ƯU TIÊN ======================= #}
+<section id="uutien">
+  <h2>Thứ tự ưu tiên xử lý</h2>
+  <p class="sub">Do agent xếp, xét cả mức rủi ro theo ngữ cảnh lẫn vai trò của phát hiện trong các chuỗi tấn công. Cột tầng 1 cho thấy công thức cố định chấm cùng phát hiện đó ra sao.</p>
+  <div class="card" style="overflow-x:auto"><table>
+    <thead><tr><th>#</th><th>Phát hiện</th><th class="num">Tầng 1</th><th class="num">Agent</th><th>Điều chỉnh</th><th>Tuân thủ</th></tr></thead>
+    <tbody>
+    {% for fid in a.top_priorities %}{% set it = d.agent_items.get(fid) %}{% set x = ext.get(fid) %}
+      {% set t1 = d.tier1.get(fid) %}
+      <tr><td class="num muted">{{ loop.index }}</td>
+        <td><a class="mono" href="#f-{{ fid|replace(':', '-') }}">{{ fid }}</a> {{ t1.title if t1 else (x.name if x else '') }}</td>
+        <td class="num">{% if t1 and t1.risk %}<span class="badge b-{{ t1.risk.band }}">{{ t1.risk.score }}</span>{% elif x and x.severity is not none %}<span class="muted">CVSS {{ x.severity }}</span>{% elif x %}<span class="muted">Wazuh{% if x.cis %} CIS {{ x.cis }}{% endif %}</span>{% endif %}</td>
+        <td class="num">{% if it %}<span class="badge b-{{ it.band }}">{{ it.likelihood * it.impact }}</span>{% endif %}</td>
+        <td>{% if it %}<span class="adj-{{ it.adjustment }}">{{ ADJ_LABELS[it.adjustment] }}</span>{% endif %}</td>
+        <td>{% if it %}{% for c in it.compliance %}<span class="chip" title="{{ CONTROLS.get(c, '') }}">{{ c }}</span>{% endfor %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+
+{# ======================= CHI TIẾT ======================= #}
+<section id="chitiet">
+  <h2>Chi tiết phát hiện</h2>
+  <p class="sub">Mỗi phát hiện ghép hai lớp: <b>kiểm tra tất định</b> (giá trị thực tế, bằng chứng, lệnh khắc phục) và <b>phân tích của agent</b> (vì sao rủi ro thay đổi trong ngữ cảnh máy này, hậu quả, khuyến nghị riêng, đối chiếu nguồn, tuân thủ).</p>
+  {% for x in d.hosts %}{% set h = x.h %}
+  <div class="hostsec" id="h-{{ h.asset.id }}">
+    <div class="hosthead">
+      <h3 class="mono">{{ h.asset.id }}</h3>
+      <span class="muted">{{ h.asset.role }} · {{ x.asset.zone or '' }} · {{ EXPOSURE_LABELS.get(h.asset.exposure, h.asset.exposure) }} · quan trọng: {{ SEVERITY_LABELS[h.asset.criticality]|lower }}{% if x.asset.data_classification %} · dữ liệu: {{ x.asset.data_classification }}{% endif %}</span>
+      {% if h.asset.business_function %}<span class="muted">— {{ h.asset.business_function }}</span>{% endif %}
+    </div>
+    {% if not x.rows %}<p class="muted" style="margin:0 0 8px">{% if h.collection.status == 'skipped' %}Không có dữ liệu cấu hình từ bộ rule cho máy này; đánh giá dựa trên nguồn ngoài.{% else %}Bộ rule không có phát hiện nào trên máy này.{% endif %}</p>{% endif %}
+    {% for row in x.rows %}{% set f = row.r %}{% set it = row.a %}
+    <div class="card finding" id="f-{{ row.fid|replace(':', '-') }}">
+      <div class="fh">
+        {% if it %}<span class="badge b-{{ it.band }}">{{ BAND_LABELS[it.band] }}</span>{% else %}<span class="badge b-{{ f.risk.band }}">{{ BAND_LABELS[f.risk.band] }}</span>{% endif %}
+        <span class="rid">{{ f.rule_id }}</span><span class="t">{{ f.title }}</span>
+        <span class="shift">Tầng 1: {{ f.risk.likelihood }}×{{ f.risk.impact }} = <b>{{ f.risk.score }}</b>
+          {% if it %} → Agent: {{ it.likelihood }}×{{ it.impact }} = <b>{{ row.score }}</b> <span class="adj-{{ it.adjustment }}">{{ ADJ_LABELS[it.adjustment] }}</span>{% endif %}
+          {% if row.rank %} · ưu tiên #{{ row.rank }}{% endif %}</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">{{ f.message }}</div></div>
+        {% if it %}
+        <div class="agentbox"><div class="k">Phân tích theo ngữ cảnh (agent)</div>
+          <b>Vì sao:</b> {{ it.justification }}<br><b>Hậu quả:</b> {{ it.explanation }}
+          {% set aff = it.affected_assets|unique|list %}{% if aff|length > 1 %}<div class="muted" style="font-size:12.5px;margin-top:4px">Tài sản bị ảnh hưởng: {{ aff|join(', ') }}</div>{% endif %}</div>
+        <div class="agentbox"><div class="k">Khuyến nghị cho máy này (agent)</div>{{ it.recommendation }}
+          <div style="margin-top:6px;font-size:12.5px"><span class="agree-{{ it.source_agreement }}">{{ AGREE_LABELS[it.source_agreement] }}</span>
+            {% for ref in it.evidence_refs or [] if ref.startswith('lynis:') or ref.startswith('openvas:') %}<span class="chip">{{ ref }}</span>{% endfor %}</div></div>
+        {% endif %}
+        <div><div class="k">Vì sao nguy hiểm (theo chuẩn)</div>{{ f.rationale }}</div>
+        <div><div class="k">Bằng chứng thu thập</div>
+          <table class="ev">{% for k, v in f.evidence.items() %}<tr><td>{{ k }}</td><td>{{ v|value }}</td></tr>{% endfor %}</table></div>
+        {% if f.remediation %}
+        <div class="full"><div class="k">Khắc phục kỹ thuật</div>{{ f.remediation.summary }}
+          {% if f.remediation.commands %}<pre>{{ f.remediation.commands|trim }}</pre>{% endif %}
+          {% if f.remediation.verify %}<div style="margin-top:6px"><span class="muted">Kiểm chứng sau khi sửa:</span> <span class="mono">{{ f.remediation.verify }}</span></div>{% endif %}
+          {% if f.remediation.caution %}<div class="caution" style="margin-top:6px">{{ f.remediation.caution }}</div>{% endif %}
+        </div>
+        {% endif %}
+        <div class="full refs"><div class="k">Tham chiếu</div>
+          MITRE ATT&amp;CK: {% for t in (it.attack_techniques if it else f.references.attack) %}<a class="mono" href="{{ t|attack_url }}" target="_blank" rel="noopener">{{ t }}</a>{% endfor %}
+          {% if it and it.compliance %}<br>Tuân thủ: {% for c in it.compliance %}<span class="chip" title="{{ CONTROLS.get(c, '') }}">{{ c }}</span>{% endfor %}{% endif %}
+          {% if f.references.cis %}<br><span class="muted">CIS: {{ f.references.cis }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    {% if x.other %}
+    <details{% if not x.rows %} open{% endif %}><summary>{{ x.other|length }} vấn đề chỉ nguồn khác (Lynis, OpenVAS) nêu — agent đánh giá mức liên quan</summary>
+      <div class="card" style="margin-top:6px"><table><thead><tr><th>Nguồn</th><th>Mã</th><th>Đánh giá của agent</th><th>Liên quan</th></tr></thead><tbody>
+      {% for o in x.other %}<tr id="f-{{ h.asset.id }}-{{ o.test_id }}"><td>{{ o.source }}</td><td class="mono">{{ o.test_id }}{% set e = ext.get(h.asset.id ~ ':' ~ o.test_id) %}{% if e %}<div class="muted" style="font-family:inherit;font-size:12px">{{ e.name }}{% if e.severity is not none %} · CVSS {{ e.severity }}{% elif e.cis %} · CIS {{ e.cis }}{% endif %}</div>{% endif %}</td>
+        <td>{{ o.assessment }}</td><td>{{ RELEVANCE_LABELS.get(o.relevance, o.relevance) }}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+{# ======================= NGUỒN BỔ SUNG ======================= #}
+<section id="nguonkhac">
+  <h2>Nguồn kiểm tra bổ sung</h2>
+  <p class="sub">Kết quả nguyên trạng của các công cụ độc lập. Việc đối chiếu chúng với phát hiện của rule do agent thực hiện (xem "Đối chiếu nguồn" ở từng phát hiện).</p>
+  {% set ov_hosts = r.hosts|selectattr('sources.openvas', 'defined')|list %}
+  {% if ov_hosts %}{% set O0 = ov_hosts[0].sources.openvas %}
+  <h3>OpenVAS / Greenbone — quét lỗ hổng qua mạng</h3>
+  <p class="sub">Báo cáo {{ O0.report_id }} · kết thúc {{ O0.scan_end|fmt_time }} · chỉ giữ QoD ≥ {{ O0.min_qod }}, bỏ mức Log. Điểm là CVSS gốc, chưa xét ngữ cảnh.</p>
+  {% for h in ov_hosts if h.sources.openvas.results %}{% set O = h.sources.openvas %}
+  <details{% if h.collection.status == 'skipped' %} open{% endif %}>
+    <summary><span class="mono">{{ h.asset.id }}</span>: {{ O.results|length }} kết quả, CVSS cao nhất {{ O.max_severity }}{% if h.collection.status == 'skipped' %} (nguồn dữ liệu duy nhất của máy này){% endif %}</summary>
+    <div class="card" style="margin-top:6px"><table><thead><tr><th>Mã</th><th>Lỗ hổng</th><th>Cổng</th><th class="num">CVSS</th><th class="num">QoD</th><th>CVE</th></tr></thead><tbody>
+      {% for o in O.results %}<tr><td class="mono" style="font-size:11.5px">{{ o.id }}</td><td>{{ o.name }}</td><td class="mono">{{ o.port }}</td>
+        <td class="num">{{ o.severity }}</td><td class="num">{{ o.qod }}%</td>
+        <td class="mono" style="font-size:11.5px">{{ o.cves[:3]|join(', ') }}{% if o.cve_count > 3 %} +{{ o.cve_count - 3 }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+  {% endfor %}
+  {% endif %}
+  {% set wz_hosts = r.hosts|selectattr('sources.wazuh', 'defined')|list %}
+  {% if wz_hosts %}
+  <h3 style="margin-top:20px">Wazuh SCA — chính sách CIS chạy bằng agent trên máy</h3>
+  <p class="sub">Chỉ dùng phần đánh giá cấu hình (SCA) của Wazuh. Một số check của chính sách đã biết là có thể báo sai; agent được nhắc và phải đối chiếu với giá trị cấu hình thực tế.</p>
+  {% for h in wz_hosts %}{% set W = h.sources.wazuh %}
+  <details{% if h.collection.status == 'skipped' %} open{% endif %}>
+    <summary><span class="mono">{{ h.asset.id }}</span>: {% for p in W.policies %}{{ p.name or p.policy_id }} — {{ p.score }}% ({{ p.pass }} đạt / {{ p.fail }} lỗi){% if not loop.last %}; {% endif %}{% else %}chưa có policy nào{% endfor %}</summary>
+    {% if W.failed %}<div class="card" style="margin-top:6px"><table><thead><tr><th>Mã</th><th>CIS</th><th>Check không đạt</th></tr></thead><tbody>
+      {% for c in W.failed %}<tr><td class="mono" style="font-size:11.5px">{{ c.id }}</td><td class="mono">{{ c.cis or '—' }}</td><td>{{ c.title }}</td></tr>{% endfor %}
+    </tbody></table></div>{% endif %}
+  </details>
+  {% endfor %}
+  {% endif %}
+  {% set lyn = r.hosts|selectattr('sources.lynis', 'defined')|list %}
+  {% if lyn %}
+  <h3 style="margin-top:20px">Lynis — kiểm tra hardening chạy trên máy</h3>
+  {% for h in lyn %}{% set L = h.sources.lynis %}{% if L.present and not L.error %}
+  <details><summary><span class="mono">{{ h.asset.id }}</span>: chỉ số hardening {{ L.hardening_index }}/100 · {{ L.warnings|length }} cảnh báo · {{ L.suggestions|length }} gợi ý</summary>
+    <div class="card" style="margin-top:6px"><table><thead><tr><th>Test</th><th>Nội dung</th><th>Loại</th></tr></thead><tbody>
+      {% for w in L.warnings %}<tr><td class="mono">{{ w.test_id }}</td><td>{{ w.message }}</td><td><span class="badge s-FAIL">cảnh báo</span></td></tr>{% endfor %}
+      {% for g in L.suggestions %}<tr><td class="mono">{{ g.test_id }}</td><td>{{ g.message }}</td><td class="muted">gợi ý</td></tr>{% endfor %}
+    </tbody></table></div>
+  </details>
+  {% endif %}{% endfor %}
+  {% endif %}
+</section>
+
+{# ======================= PHỤ LỤC ======================= #}
+<section id="phuluc">
+  <h2>Phụ lục</h2>
+  <p class="sub">A. Ma trận nhóm kiểm tra × máy · B. Đối chiếu với đáp án của lab · C. Phương pháp · D. Quá trình suy luận của agent · E. Thông tin lần chạy</p>
+
+  <div class="card pad" style="overflow-x:auto">
+    <h3>A. Ma trận nhóm kiểm tra × máy (tỷ lệ rule đạt)</h3>
+    <table class="heat">
+      <thead><tr><th>Nhóm kiểm tra</th>{% for h in r.hosts %}<th style="text-align:center" class="mono">{{ h.asset.id }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for g, label in GROUP_LABELS.items() %}<tr><td>{{ label }}</td>
+        {% for h in r.hosts %}{% set v = r.summary.group_matrix[g][h.asset.id] %}
+        <td class="cell {{ 'h-na' if v is none else 'h-a' if v >= 90 else 'h-b' if v >= 70 else 'h-c' if v >= 50 else 'h-d' }}">{{ '—' if v is none else '%.0f%%'|format(v) }}</td>{% endfor %}</tr>{% endfor %}
+      </tbody></table>
+  </div>
+
+  {% if ev %}
+  <div class="card pad" style="margin-top:14px">
+    <h3>B. Đối chiếu với đáp án của lab</h3>
+    <table class="ev">
+      <tr><td>Lỗi cài sẵn được agent đánh giá</td><td>{{ (ev.assessed_ground_truth * 100)|round(0) }}%</td></tr>
+      <tr><td>Độ trùng ATT&amp;CK (Jaccard trung bình)</td><td>{{ ev.attack_mean_jaccard }}</td></tr>
+      {% if ev.priority_kendall_tau is defined %}<tr><td>Tương quan thứ tự ưu tiên (Kendall tau)</td><td>{{ ev.priority_kendall_tau }} · top-3 trùng {{ ev.priority_top3_overlap }}/3</td></tr>{% endif %}
+      {% if ev.chains is defined %}<tr><td>Chuỗi tấn công kỳ vọng tìm ra</td><td>{{ ev.chains_found }}/{{ ev.chains_expected }} ({% for c in ev.chains %}{{ c.id }}: {{ (c.match * 100)|round(0) }}%{% if not loop.last %}, {% endif %}{% endfor %})</td></tr>{% endif %}
+      <tr><td>Điều chỉnh rủi ro</td><td>nâng {{ ev.adjustments.raise }} · giữ {{ ev.adjustments.keep }} · hạ {{ ev.adjustments.lower }}</td></tr>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="card pad method" style="margin-top:14px">
+    <h3>C. Phương pháp</h3>
+    <p><b>Tầng 1 (tất định).</b> Rủi ro mỗi phát hiện theo ma trận 5×5: <code>L = likelihood_rule + exposure_máy − 1</code>, <code>I = 1 + ⌊(impact_rule + criticality_máy − 2) × 2/3⌋</code>, điểm = L × I (1–25); nghiêm trọng ≥ 15, cao 10–14, trung bình 5–9, thấp 1–4. Điểm tuân thủ = trọng số rule đạt / trọng số rule được đánh giá (thấp 1, trung bình 2, cao 4, nghiêm trọng 8).</p>
+    <p><b>AI agent.</b> Mô hình ngôn ngữ đọc dữ liệu qua công cụ chỉ đọc (phát hiện, giá trị cấu hình, tài sản, luồng mạng, Lynis, OpenVAS, ATT&amp;CK, danh mục tuân thủ), đánh giá lại L × I theo ngữ cảnh và nộp kết quả có cấu trúc. Mọi lần nộp đi qua bộ kiểm chứng tất định: tham chiếu tới máy, phát hiện, kết quả Lynis/OpenVAS, mã ATT&amp;CK, mã tuân thủ và luồng mạng phải có thật; sai thì bị trả về để agent tự sửa (tối đa 2 lần mỗi lần nộp).</p>
+    {% if a.warnings %}<p><b>Cảnh báo kiểm chứng ({{ a.warnings|length }}):</b></p>{% for w in a.warnings %}<div class="muted" style="font-size:12.5px">{{ w }}</div>{% endfor %}{% endif %}
+  </div>
+
+  <div class="card pad" style="margin-top:14px">
+    <h3>D. Quá trình suy luận của agent</h3>
+    <details><summary>{{ timeline|length }} bước — agent nghĩ gì, gọi công cụ nào, và các lần bị bộ kiểm chứng yêu cầu sửa</summary>
+    {% for e in timeline %}
+      <div class="think{% if e.error %} err{% endif %}"><span class="muted">#{{ e.step }}</span>
+        {% if e.thinking %}<div class="muted" style="font-style:italic;font-size:12.5px">💭 {{ e.thinking|truncate(600) }}</div>{% endif %}
+        {% if e.text %}{{ e.text }}{% endif %}
+        {% for c in e.calls %}<div class="tc">→ {{ c }}</div>{% endfor %}
+        {% if e.error %}<div style="color:var(--fail)">Kiểm chứng từ chối: {{ e.error }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    </details>
+  </div>
+
+  <div class="card pad" style="margin-top:14px">
+    <h3>E. Thông tin lần chạy</h3>
+    <table class="ev">
+      <tr><td>run_id</td><td>{{ r.run_id }}</td></tr>
+      <tr><td>thu thập</td><td>{{ r.started_at|fmt_time }} → {{ r.finished_at|fmt_time }} · secaudit {{ r.tool_version }}</td></tr>
+      <tr><td>ruleset</td><td>{{ r.ruleset.name }} v{{ r.ruleset.version }} ({{ r.ruleset.rule_count }} rule) · sha256 {{ r.ruleset.sha256[:16] }}…</td></tr>
+      <tr><td>agent</td><td>{{ a.model }} · {{ a.status }} · {{ a.steps }} bước · {{ a.repairs }} lần tự sửa · {{ a.duration_s }} giây</td></tr>
+      {% if a.usage %}<tr><td>token</td><td>{{ a.usage.requests or 0 }} lượt gọi · đầu vào {{ a.usage.input_tokens or 0 }} · đọc cache {{ a.usage.cache_read_tokens or 0 }} · đầu ra {{ a.usage.output_tokens or 0 }}{% if a.usage.cost_usd is not none %} · {{ '%.3f'|format(a.usage.cost_usd) }} USD{% endif %}</td></tr>{% endif %}
+      {% if a.llm_settings %}<tr><td>thiết lập</td><td>effort={{ a.llm_settings.effort }} · thinking={{ a.llm_settings.thinking }}</td></tr>{% endif %}
+    </table>
+  </div>
+</section>
+</div></main>
+<footer>Sinh tự động bởi Auditor (secaudit) {{ r.tool_version }} · Dữ liệu gốc: results.json (tầng 1), agent/…/assessment.json và transcript.jsonl (agent)</footer>
+</body>
+</html>

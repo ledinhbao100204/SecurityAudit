@@ -1,0 +1,21 @@
+# Bộ rule kiểm tra cho máy chủ Ubuntu/Debian.
+# Mỗi rule là một mục checklist: điều kiện khai báo trên "facts" do collector thu thập.
+#
+# Trường của một rule:
+#   id            Mã rule (NHÓM-số), dùng trong ground_truth.csv
+#   severity      Mức nghiêm trọng của bản thân lỗi cấu hình (low/medium/high/critical)
+#   likelihood    1..3  độ dễ bị khai thác của lỗi (chưa xét ngữ cảnh tài sản)
+#   impact        1..4  ảnh hưởng nếu bị khai thác (mặc định = severity)
+#   applies_to    điều kiện áp dụng (os_family, roles, requires: các fact boolean phải đúng)
+#   check         điều kiện ĐẠT. Dạng {fact, op, value} hoặc {all: [...]}, {any: [...]}
+#   evidence      các fact bổ sung đưa vào báo cáo làm bằng chứng
+#   remediation   summary / commands / verify / caution
+#   references    cis (tên khuyến nghị CIS), attack (MITRE ATT&CK technique id)
+#
+# Toán tử: eq ne in not_in lt lte gt gte is_true is_false empty not_empty
+#          regex not_regex contains not_contains
+ruleset:
+  name: secaudit-linux-baseline
+  version: "1.1.1"   # 1.1.1: cập nhật mã ATT&CK theo bản mới (T1562.012 -> T1685.004, T1070.002 -> T1685.006)
+  target: Ubuntu Server 24.04 LTS (tương thích 22.04, Debian 12)
+  based_on: CIS Ubuntu Linux 24.04 LTS Benchmark (Level 1 - Server), điều chỉnh cho lab

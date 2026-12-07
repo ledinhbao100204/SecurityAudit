@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+# Wazuh integration: gửi cảnh báo (JSON) tới dịch vụ secaudit trên auditor-01 để tự kiểm toán lại máy bị tấn công.
+# Cài trên Wazuh manager (tools-01):
+#   sudo install -o root -g wazuh -m 750 custom-secaudit /var/ossec/integrations/custom-secaudit
+# Wazuh gọi: custom-secaudit <file cảnh báo> <api_key> <hook_url>   (api_key = khoá bí mật dùng chung với auditor)
+import json
+import sys
+import urllib.request
+
+try:
+    alert_file, secret, url = sys.argv[1], sys.argv[2], sys.argv[3]
+    with open(alert_file, encoding="utf-8") as f:
+        alert = json.load(f)
+    req = urllib.request.Request(url, data=json.dumps(alert).encode(),
+                                 headers={"Content-Type": "application/json", "X-Secaudit-Token": secret})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        r.read()
+except Exception as e:  # không bao giờ làm hỏng tiến trình integratord của Wazuh
+    print(f"custom-secaudit: {e}", file=sys.stderr)
+    sys.exit(1)

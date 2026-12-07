@@ -1,0 +1,91 @@
+rules:
+  - id: WEB-001
+    title: Nginx không tiết lộ phiên bản
+    category: web
+    severity: low
+    likelihood: 1
+    impact: 1
+    description: Nginx gửi số phiên bản trong header Server và trang lỗi (server_tokens on).
+    rationale: Lộ phiên bản giúp kẻ tấn công tra ngay lỗ hổng tương ứng, rút ngắn giai đoạn trinh sát.
+    applies_to:
+      requires: [nginx.present]
+    check: {fact: nginx.server_tokens_off, op: is_true}
+    evidence: [nginx.server_tokens, nginx.version]
+    remediation:
+      summary: Đặt server_tokens off trong khối http.
+      commands: |
+        sudo sed -i 's/^\s*#\?\s*server_tokens.*/\tserver_tokens off;/' /etc/nginx/nginx.conf
+        sudo nginx -t && sudo systemctl reload nginx
+      verify: curl -sI http://localhost | grep -i '^server:'
+    references:
+      cis: Ensure server_tokens directive is set to off (CIS NGINX Benchmark)
+      attack: [T1592.002]
+
+  - id: DB-001
+    title: PostgreSQL không dùng phương thức xác thực trust
+    category: database
+    severity: critical
+    likelihood: 3
+    impact: 4
+    description: pg_hba.conf có dòng dùng phương thức trust, cho phép kết nối không cần mật khẩu.
+    rationale: >
+      Với trust, ai kết nối được tới cổng PostgreSQL từ dải địa chỉ khai báo đều đăng nhập
+      được với bất kỳ tên người dùng nào, kể cả superuser postgres.
+    applies_to:
+      requires: [postgres.present]
+    check: {fact: postgres.hba_trust_entries, op: empty}
+    evidence: [postgres.clusters]
+    remediation:
+      summary: Thay trust bằng scram-sha-256 và đặt mật khẩu cho các role.
+      commands: |
+        sudo -u postgres psql -c "ALTER ROLE <role> PASSWORD '<mật_khẩu_mạnh>';"
+        sudo sed -i -E 's/\btrust\s*$/scram-sha-256/' /etc/postgresql/16/main/pg_hba.conf
+        sudo systemctl reload postgresql
+      verify: sudo grep -vE '^\s*(#|$)' /etc/postgresql/16/main/pg_hba.conf
+      caution: Đặt mật khẩu cho role trước khi đổi sang scram-sha-256, nếu không ứng dụng sẽ mất kết nối.
+    references:
+      cis: Ensure login via "host" TCP/IP Socket is configured correctly (CIS PostgreSQL Benchmark)
+      attack: [T1078, T1213]
+
+  - id: DB-002
+    title: PostgreSQL không chấp nhận kết nối từ mọi địa chỉ
+    category: database
+    severity: high
+    likelihood: 2
+    impact: 4
+    description: pg_hba.conf cho phép kết nối mạng từ 0.0.0.0/0, ::/0 hoặc all.
+    rationale: Mở cho mọi địa chỉ đẩy toàn bộ an toàn của CSDL lên mật khẩu, thay vì giới hạn đúng máy ứng dụng.
+    applies_to:
+      requires: [postgres.present]
+    check: {fact: postgres.hba_any_address_entries, op: empty}
+    remediation:
+      summary: Chỉ cho phép địa chỉ IP cụ thể của máy ứng dụng (ở lab chỉ cho phép IP 10.10.10.21/32 của web-01).
+      commands: |
+        sudo nano /etc/postgresql/16/main/pg_hba.conf
+        sudo systemctl reload postgresql
+      verify: sudo grep -E '0\.0\.0\.0/0|::/0' /etc/postgresql/16/main/pg_hba.conf || echo OK
+    references:
+      cis: Ensure login via "host" TCP/IP Socket is configured correctly (CIS PostgreSQL Benchmark)
+      attack: [T1210, T1110]
+
+  - id: DB-003
+    title: PostgreSQL băm mật khẩu bằng SCRAM-SHA-256
+    category: database
+    severity: medium
+    likelihood: 1
+    impact: 3
+    description: password_encryption không phải scram-sha-256 (ví dụ md5).
+    rationale: MD5 của PostgreSQL dễ bị bẻ khoá và cho phép tấn công pass-the-hash.
+    applies_to:
+      requires: [postgres.present]
+    check: {fact: postgres.weak_password_encryption, op: empty}
+    evidence: [postgres.password_encryption]
+    remediation:
+      summary: Đặt password_encryption = scram-sha-256 rồi đặt lại mật khẩu các role.
+      commands: |
+        sudo sed -i "s/^#\?password_encryption.*/password_encryption = scram-sha-256/" /etc/postgresql/16/main/postgresql.conf
+        sudo systemctl reload postgresql
+      verify: sudo -u postgres psql -tAc 'SHOW password_encryption'
+    references:
+      cis: Ensure the password encryption is SCRAM-SHA-256 (CIS PostgreSQL Benchmark)
+      attack: [T1110.002]

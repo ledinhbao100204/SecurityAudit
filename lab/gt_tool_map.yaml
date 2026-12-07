@@ -1,0 +1,362 @@
+_ghi_chu: 'Ánh xạ mỗi luật (và các trường hợp đáp án dùng luật đó) sang CIS và sang kiểm tra tương ứng của Wazuh SCA, Lynis, OpenVAS. sca_check: id check trong policy Wazuh SCA (rỗng = Wazuh không có check
+  tự động). lynis/openvas: điều kiện nhận diện trong kết quả của công cụ (rỗng = công cụ không có kiểm tra tương ứng). Soạn 04/12/2026 từ cis_map.csv và kết quả thật trên lab.'
+rules:
+  ACC-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.4.1.5
+    cis_title: Ensure inactive password lock is configured.
+    do_tin_cay: 'liên quan một phần: CIS 5.4.1.5 kiểm INACTIVE mặc định ≤ 45 ngày, luật nhóm kiểm tài khoản lâu không dùng đã bị khoá'
+    sca_check: '35698'
+    lynis: []
+    openvas: []
+  ACC-002:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.4.2.1
+    cis_title: Ensure root is the only UID 0 account.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35699'
+    lynis: []
+    openvas: []
+  ACC-003:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 7.2.2
+    cis_title: Ensure /etc/shadow password fields are not empty.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35772'
+    lynis: []
+    openvas: []
+  DB-001:
+    cis_benchmark: CIS PostgreSQL 16 v1.1.0
+    cis_section: '5.4'
+    cis_title: Ensure login via host TCP/IP Socket is configured correctly
+    do_tin_cay: cao
+    sca_check: ''
+    lynis: []
+    openvas:
+    - name: PostgreSQL (Trust Authentication|No Password)
+  DB-002:
+    cis_benchmark: CIS PostgreSQL 16 v1.1.0
+    cis_section: '5.4'
+    cis_title: Ensure login via host TCP/IP Socket is configured correctly
+    do_tin_cay: cao
+    sca_check: ''
+    lynis: []
+    openvas: []
+  DB-003:
+    cis_benchmark: CIS PostgreSQL 16 v1.1.0
+    cis_section: '5.12'
+    cis_title: Ensure password_encryption is correctly set
+    do_tin_cay: trung binh
+    sca_check: ''
+    lynis: []
+    openvas: []
+  FS-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 7.1.5
+    cis_title: Ensure permissions on /etc/shadow are configured.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35765'
+    lynis: []
+    openvas: []
+  FS-002:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 7.1.11
+    cis_title: Ensure world writable files and directories are secured
+    do_tin_cay: trung binh
+    sca_check: ''
+    lynis: []
+    openvas: []
+  FW-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 4.2.3
+    cis_title: Ensure ufw service is enabled.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35622'
+    lynis:
+    - test: FIRE-4512
+    - test: FIRE-4590
+    openvas: []
+  LOG-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 6.2.1.2
+    cis_title: Ensure auditd service is enabled and active.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35724'
+    lynis:
+    - test: ACCT-9628
+    openvas: []
+  LOG-002:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 6.1.2.4
+    cis_title: Ensure journald Storage is configured.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35715'
+    lynis: []
+    openvas: []
+  NET-001:
+    cis_benchmark: CIS PostgreSQL 16 v1.1.0
+    cis_section: '5.2'
+    cis_title: Ensure PostgreSQL is Bound to an IP Address
+    do_tin_cay: trung binh
+    sca_check: ''
+    lynis: []
+    openvas:
+    - port: ^5432/
+  NET-002:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 2.1.22
+    cis_title: Ensure only approved services are listening on a network interface (Manual)
+    do_tin_cay: trung binh
+    sca_check: ''
+    lynis: []
+    openvas: []
+  OS-001:
+    cis_benchmark: Khong thuoc CIS
+    cis_section: ''
+    cis_title: 'Chinh sach to chuc: he dieu hanh con duoc ho tro'
+    do_tin_cay: cao
+    sca_check: ''
+    lynis: []
+    openvas: []
+  OS-002:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 1.5.1
+    cis_title: Ensure address space layout randomization is enabled.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35542'
+    lynis: []
+    openvas: []
+  OS-003:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 3.3.1
+    cis_title: Ensure ip forwarding is disabled.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35608'
+    lynis: []
+    openvas: []
+  PKG-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 1.2.2.1
+    cis_title: Ensure updates, patches, and additional security software are installed (Manual)
+    do_tin_cay: trung binh
+    sca_check: ''
+    lynis:
+    - test: PKGS-7392
+    openvas:
+    - name: USN-|Security Advisory
+    - family: Local Security Checks
+  PKG-002:
+    cis_benchmark: Khong thuoc CIS
+    cis_section: ''
+    cis_title: 'Chinh sach to chuc: bat tu dong cai ban va'
+    do_tin_cay: cao
+    sca_check: ''
+    lynis: []
+    openvas: []
+  PRIV-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.2.4
+    cis_title: Ensure users must provide password for privilege escalation.
+    do_tin_cay: 'cao (sửa tay 04/12: khớp đúng nghĩa NOPASSWD; ghép tự động ban đầu trỏ nhầm 5.2.5)'
+    sca_check: '35665'
+    lynis: []
+    openvas: []
+  PWD-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.3.3.2.2
+    cis_title: Ensure minimum password length is configured.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35680'
+    lynis:
+    - test: AUTH-9262
+    openvas: []
+  PWD-002:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.4.1.1
+    cis_title: Ensure password expiration is configured.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35694'
+    lynis:
+    - test: AUTH-9286
+      message: maximum password age
+    openvas: []
+  PWD-003:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.4.1.4
+    cis_title: Ensure strong password hashing algorithm is configured.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35697'
+    lynis: []
+    openvas: []
+  SSH-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.1.20
+    cis_title: Ensure sshd PermitRootLogin is disabled.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35659'
+    lynis:
+    - test: SSH-7408
+      detail: PermitRootLogin
+    openvas: []
+  SSH-002:
+    cis_benchmark: Khong thuoc CIS
+    cis_section: ''
+    cis_title: 'Khuyen nghi bo sung: tat dang nhap SSH bang mat khau'
+    do_tin_cay: cao
+    sca_check: ''
+    lynis: []
+    openvas:
+    - name: (?i)ssh.*(brute force|default credential|password)
+  SSH-003:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.1.19
+    cis_title: Ensure sshd PermitEmptyPasswords is disabled.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35658'
+    lynis: []
+    openvas: []
+  SSH-004:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.1.16
+    cis_title: Ensure sshd MaxAuthTries is configured.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35655'
+    lynis:
+    - test: SSH-7408
+      detail: MaxAuthTries
+    openvas: []
+  SSH-005:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.1.8
+    cis_title: Ensure sshd DisableForwarding is enabled (L2; bao gom X11 forwarding)
+    do_tin_cay: cao
+    sca_check: ''
+    lynis:
+    - test: SSH-7408
+      detail: X11Forwarding
+    openvas: []
+  SSH-006:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.1.13
+    cis_title: Ensure sshd LoginGraceTime is configured.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '35652'
+    lynis: []
+    openvas: []
+  SSH-007:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 5.1.6 + 5.1.12 + 5.1.15
+    cis_title: Ensure sshd Ciphers / KexAlgorithms / MACs are configured
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: ''
+    lynis: []
+    openvas: []
+  SVC-001:
+    cis_benchmark: CIS Ubuntu 24.04 v1.0.0
+    cis_section: 2.1.x
+    cis_title: Ensure ... server services are not in use (CIS không có mục riêng cho telnet server; 2.2.4 chỉ kiểm telnet client)
+    do_tin_cay: liên quan một phần
+    sca_check: ''
+    lynis: []
+    openvas:
+    - name: (?i)telnet
+  WEB-001:
+    cis_benchmark: CIS NGINX Benchmark
+    cis_section: 2.5.1
+    cis_title: Ensure server_tokens directive is set to off
+    do_tin_cay: trung binh
+    sca_check: ''
+    lynis: []
+    openvas:
+    - name: (?i)nginx.*(version|disclosure)|server banner
+  WIN-001:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 18.4.3
+    cis_title: Ensure 'Configure SMB v1 server' is set to 'Disabled'.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15684'
+    lynis: []
+    openvas:
+    - name: SMBv1
+  WIN-002:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 2.3.9.2
+    cis_title: 'Ensure ''Microsoft network server: Digitally sign communications (always)'' is set to ''Enabled''.'
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15538'
+    lynis: []
+    openvas:
+    - name: (?i)smb.*signing
+  WIN-003:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 18.10.57.3.9.4
+    cis_title: Ensure 'Require user authentication for remote connections by using Network Level Authentication' is set to 'Enabled'.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15847'
+    lynis: []
+    openvas:
+    - name: (?i)(network level authentication|\bNLA\b)
+  WIN-004:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 9.3.1
+    cis_title: 'Ensure ''Windows Firewall: Public: Firewall state'' is set to ''On (recommended)''.'
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15635'
+    lynis: []
+    openvas: []
+  WIN-005:
+    cis_benchmark: Khong thuoc CIS
+    cis_section: ''
+    cis_title: 'Chinh sach to chuc: danh sach admin duoc duyet (secaudit.yaml)'
+    do_tin_cay: cao
+    sca_check: ''
+    lynis: []
+    openvas: []
+  WIN-006:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 1.1.4
+    cis_title: Ensure 'Minimum password length' is set to '14 or more character(s)'.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15503'
+    lynis: []
+    openvas: []
+  WIN-007:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 1.2.2
+    cis_title: Ensure 'Account lockout threshold' is set to '5 or fewer invalid logon attempt(s), but not 0'.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15507'
+    lynis: []
+    openvas: []
+  WIN-008:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 18.10.93.2.1
+    cis_title: Ensure 'Configure Automatic Updates' is set to 'Enabled'.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15889'
+    lynis: []
+    openvas: []
+  WIN-009:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 18.10.43.10.3
+    cis_title: Ensure 'Turn off real-time protection' is set to 'Disabled'.
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15825'
+    lynis: []
+    openvas: []
+  WIN-010:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 2.3.17.6
+    cis_title: 'Ensure ''User Account Control: Run all administrators in Admin Approval Mode'' is set to ''Enabled''.'
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15572'
+    lynis: []
+    openvas: []
+  WIN-011:
+    cis_benchmark: CIS Windows 10 Enterprise v4.0.0
+    cis_section: 2.3.1.2
+    cis_title: 'Ensure ''Accounts: Guest account status'' is set to ''Disabled''.'
+    do_tin_cay: cao (khop check Wazuh SCA)
+    sca_check: '15511'
+    lynis: []
+    openvas: []

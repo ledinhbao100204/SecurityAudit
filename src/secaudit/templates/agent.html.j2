@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phân tích AI agent — {{ a.run_id }}</title>
+<style>
+{% include "_style.css.j2" %}
+.chain{border-left:4px solid var(--accent);padding:14px 18px}
+.chain.b-critical-l{border-color:var(--crit)}.chain.b-high-l{border-color:var(--high)}
+.steps{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:10px 0}
+.step{background:#f6f8fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;max-width:280px}
+.step .h{font-family:var(--mono);font-weight:600;font-size:12.5px}
+.arrow{align-self:center;color:var(--ink3);font-size:18px}
+.adj-raise{color:var(--crit);font-weight:600}.adj-lower{color:var(--pass);font-weight:600}.adj-keep{color:var(--ink3)}
+.think{border-left:3px solid var(--line);padding:2px 0 2px 12px;margin:6px 0;font-size:13px}
+.think .tc{font-family:var(--mono);font-size:12px;color:var(--accent)}
+.think.err{border-color:var(--fail)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="eyebrow">Autonomous Security Audit · Tầng 2 — AI agent suy luận theo ngữ cảnh</div>
+  <h1>Phân tích rủi ro theo ngữ cảnh và tương quan xuyên máy</h1>
+  <div class="meta">
+    <span>Lần audit: <b>{{ a.run_id }}</b></span>
+    <span>Mô hình: <b>{{ a.model }}</b></span>
+    <span>Trạng thái: <b>{{ {'completed':'Hoàn tất','incomplete':'Chưa hoàn tất','failed':'Lỗi'}[a.status] }}</b></span>
+    <span>{{ a.steps }} bước · {{ a.repairs }} lần tự sửa sau kiểm chứng · {{ a.duration_s }} giây</span>
+    {% if a.usage.cost_usd is not none %}<span>Chi phí: <b>{{ '%.3f'|format(a.usage.cost_usd) }} USD</b></span>{% endif %}
+  </div>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <a href="#tomtat">Tóm tắt</a><a href="#lotrinh">Lộ trình</a><a href="#chuoi">Chuỗi tấn công</a><a href="#uutien">Thứ tự ưu tiên</a>
+  <a href="#maymoc">Đánh giá theo máy</a>{% if ev %}<a href="#danhgia">Đối chiếu đáp án</a>{% endif %}<a href="#suyluan">Quá trình suy luận</a>
+</div></nav>
+<main><div class="wrap">
+
+{% if a.error %}<div class="card pad" style="border-color:var(--fail)"><b>Lỗi:</b> {{ a.error }}</div>{% endif %}
+
+<section id="tomtat">
+  <h2>Tóm tắt kết quả kiểm toán</h2>
+  <p class="sub">Do agent viết sau khi xem toàn bộ phát hiện, ngữ cảnh tài sản, luồng mạng và nguồn kiểm tra độc lập.</p>
+  <div class="card pad">{{ a.summary or '—' }}</div>
+</section>
+
+<section id="lotrinh">
+  <h2>Lộ trình xử lý ưu tiên</h2>
+  <p class="sub">Agent chia việc khắc phục theo giai đoạn; giai đoạn đầu tập trung vào điểm cắt các chuỗi tấn công.</p>
+  {% for ph, label in PHASES.items() %}{% set items = (a.roadmap or [])|selectattr('phase', 'equalto', ph)|list %}
+  {% if items %}
+  <div class="card pad" style="margin-bottom:12px">
+    <h3 style="margin-top:0">{{ label }}</h3>
+    {% for st in items %}
+    <div style="margin:8px 0 12px">
+      <b>{{ st.title }}</b> <span class="muted">· {{ st.rationale }}</span>
+      <ul style="margin:6px 0 4px 18px">{% for act in st.actions %}<li>{{ act }}</li>{% endfor %}</ul>
+      <div class="muted" style="font-size:12.5px">Phát hiện: {% for f in st.finding_ids %}<span class="mono">{{ f }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}{% endfor %}
+  {% if not a.roadmap %}<p class="muted">Lần chạy này chưa có lộ trình.</p>{% endif %}
+</section>
+
+<section id="chuoi">
+  <h2>Chuỗi tấn công xuyên máy</h2>
+  <p class="sub">Mỗi bước chuyển máy đều được kiểm chứng là đi qua một luồng mạng hợp lệ trong network_policy.</p>
+  {% for c in a.chains %}
+  <div class="card chain b-{{ c.band }}-l" style="margin-bottom:12px">
+    <div><span class="badge b-{{ c.band }}">{{ BAND_LABELS[c.band] }} · {{ c.likelihood }}×{{ c.impact }}</span>
+      <b style="margin-left:8px">{{ c.id }} — {{ c.name }}</b></div>
+    <div class="steps">
+      <div class="step"><div class="h">{{ c.entry_point }}</div><div class="muted">điểm vào</div></div>
+      {% for s in c.steps %}<div class="arrow">→</div>
+      <div class="step"><div class="h">{{ s.host }}{% if s.via_flow %} <span class="muted">qua {{ s.via_flow }}</span>{% endif %}</div>
+        <div><a class="mono" href="{{ s.technique|attack_url }}" target="_blank" rel="noopener">{{ s.technique }}</a>
+          {% for f in s.finding_ids %}<span class="mono" title="{{ ext[f].name if f in ext else '' }}"> · {{ f.split(':', 1)[1] }}</span>{% endfor %}</div>
+        <div>{{ s.explanation }}</div></div>
+      {% endfor %}
+    </div>
+    <div>{{ c.narrative }}</div>
+    <div style="margin-top:6px"><b>Sửa trước để cắt chuỗi:</b> {% for f in c.break_points %}<span class="mono">{{ f }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</div>
+  </div>
+  {% else %}<p class="muted">Agent không đưa ra chuỗi tấn công nào.</p>{% endfor %}
+</section>
+
+<section id="uutien">
+  <h2>Thứ tự ưu tiên xử lý</h2>
+  <p class="sub">So sánh mức rủi ro của tầng 1 (công thức cố định) với mức agent đánh giá lại theo ngữ cảnh.</p>
+  <div class="card"><table>
+    <thead><tr><th>#</th><th>Phát hiện</th><th>Tầng 1</th><th>Agent</th><th>Điều chỉnh</th></tr></thead>
+    <tbody>
+    {% for fid in a.top_priorities %}{% set it = items.get(fid) %}{% set t1 = tier1.get(fid) %}{% set x = ext.get(fid) %}
+      <tr><td class="num">{{ loop.index }}</td><td><span class="mono">{{ fid }}</span> {{ t1.title if t1 else (x.name if x else '') }}</td>
+        <td>{% if t1 and t1.risk %}<span class="badge b-{{ t1.risk.band }}">{{ t1.risk.score }}</span>{% elif x %}<span class="muted">OpenVAS CVSS {{ x.severity }}</span>{% endif %}</td>
+        <td>{% if it %}<span class="badge b-{{ it.band }}">{{ it.likelihood * it.impact }}</span>{% endif %}</td>
+        <td>{% if it %}<span class="adj-{{ it.adjustment }}">{{ {'raise':'▲ nâng','lower':'▼ hạ','keep':'giữ'}[it.adjustment] }}</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+
+<section id="maymoc">
+  <h2>Đánh giá theo ngữ cảnh từng máy</h2>
+  {% for host, h in a.hosts.items() %}{% set asset = assets.get(host, {}) %}
+  <div class="card pad" style="margin-bottom:14px">
+    <h3><span class="mono">{{ host }}</span> <span class="muted" style="font-weight:400">· {{ asset.role }} · {{ asset.zone }} · quan trọng: {{ asset.criticality }}</span></h3>
+    {% if h.findings %}<table>
+      <thead><tr><th style="width:17%">Phát hiện</th><th style="width:11%">Rủi ro</th><th>Phân tích của agent</th><th style="width:14%">ATT&amp;CK · Nguồn</th></tr></thead>
+      <tbody>
+      {% for it in h.findings %}{% set t1 = tier1.get(it.finding_id) %}
+        <tr><td><span class="mono">{{ it.finding_id.split(':')[1] }}</span><br><span class="muted">{{ t1.title if t1 else '' }}</span></td>
+          <td>{% if t1 and t1.risk %}<span class="muted">{{ t1.risk.score }}</span> → {% endif %}<span class="badge b-{{ it.band }}">{{ it.likelihood * it.impact }}</span><br>
+              <span class="adj-{{ it.adjustment }}">{{ {'raise':'▲ nâng','lower':'▼ hạ','keep':'giữ'}[it.adjustment] }}</span></td>
+          <td><b>Vì sao:</b> {{ it.justification }}<br><b>Hậu quả:</b> {{ it.explanation }}<br><b>Khuyến nghị:</b> {{ it.recommendation }}
+            {% if it.compliance %}<br><b>Tuân thủ:</b> {% for c in it.compliance %}<span class="mono" title="{{ CONTROLS.get(c, '') }}" style="font-size:12px;background:#f1f4f8;border-radius:4px;padding:1px 5px;margin-right:3px">{{ c }}</span>{% endfor %}
+              {% if t1 and t1.references and t1.references.cis %}<span class="muted" style="font-size:12px"> · CIS: {{ t1.references.cis }}</span>{% endif %}{% endif %}
+            {% if it.affected_assets|length > 1 %}<br><span class="muted">Ảnh hưởng: {{ it.affected_assets|join(', ') }}</span>{% endif %}</td>
+          <td>{% for t in it.attack_techniques %}<a class="mono" href="{{ t|attack_url }}" target="_blank" rel="noopener">{{ t }}</a><br>{% endfor %}
+              <span class="muted">{{ {'confirmed':'nguồn độc lập xác nhận','single_source':'chỉ rule','conflict':'mâu thuẫn nguồn'}[it.source_agreement] }}{% for ref in it.evidence_refs or [] if ref.startswith('lynis:') or ref.startswith('openvas:') %}<br><span class="mono" style="font-size:11.5px">{{ ref }}</span>{% endfor %}</span></td></tr>
+      {% endfor %}
+      </tbody></table>{% else %}<p class="muted">Không có phát hiện của rule (tầng 1 không thu thập máy này); đánh giá dựa trên nguồn ngoài.</p>{% endif %}
+    {% if h.other_source_issues %}
+    <details style="margin-top:8px"{% if not h.findings %} open{% endif %}><summary>{{ h.other_source_issues|length }} vấn đề chỉ nguồn khác (Lynis, OpenVAS) nêu</summary>
+      <table><tbody>{% for o in h.other_source_issues %}<tr><td>{{ o.source }}</td><td class="mono">{{ o.test_id }}</td><td>{{ o.assessment }}</td><td>{{ {'high':'liên quan cao','medium':'trung bình','low':'thấp','none':'không liên quan'}.get(o.relevance, o.relevance) }}</td></tr>{% endfor %}</tbody></table>
+    </details>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+{% if ev %}
+<section id="danhgia">
+  <h2>Đối chiếu với đáp án của lab</h2>
+  <div class="card pad"><table class="ev">
+    <tr><td>Lỗi cài sẵn được agent đánh giá</td><td>{{ (ev.assessed_ground_truth * 100)|round(0) }}%</td></tr>
+    <tr><td>Độ trùng ATT&amp;CK (Jaccard trung bình)</td><td>{{ ev.attack_mean_jaccard }}</td></tr>
+    {% if ev.priority_kendall_tau is defined %}<tr><td>Tương quan thứ tự ưu tiên (Kendall tau)</td><td>{{ ev.priority_kendall_tau }} · top-3 trùng {{ ev.priority_top3_overlap }}/3</td></tr>{% endif %}
+    {% if ev.chains is defined %}<tr><td>Chuỗi tấn công kỳ vọng tìm ra</td><td>{{ ev.chains_found }}/{{ ev.chains_expected }}
+      ({% for c in ev.chains %}{{ c.id }}: {{ (c.match * 100)|round(0) }}%{% if not loop.last %}, {% endif %}{% endfor %})</td></tr>{% endif %}
+    <tr><td>Điều chỉnh rủi ro</td><td>nâng {{ ev.adjustments.raise }} · giữ {{ ev.adjustments.keep }} · hạ {{ ev.adjustments.lower }}</td></tr>
+  </table></div>
+</section>
+{% endif %}
+
+<section id="suyluan">
+  <h2>Quá trình suy luận</h2>
+  <p class="sub">Trích từ transcript: agent nghĩ gì, gọi công cụ nào, và các lần bị bộ kiểm chứng yêu cầu sửa.</p>
+  <div class="card pad">
+  {% for e in timeline %}
+    <div class="think{% if e.error %} err{% endif %}"><span class="muted">#{{ e.step }}</span>
+      {% if e.thinking %}<div class="muted" style="font-style:italic;font-size:12.5px">💭 {{ e.thinking|truncate(600) }}</div>{% endif %}
+      {% if e.text %}{{ e.text }}{% endif %}
+      {% for c in e.calls %}<div class="tc">→ {{ c }}</div>{% endfor %}
+      {% if e.error %}<div style="color:var(--fail)">Kiểm chứng từ chối: {{ e.error }}</div>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+
+{% if a.warnings %}<section><h2>Cảnh báo kiểm chứng</h2><div class="card pad">{% for w in a.warnings %}<div class="muted">{{ w }}</div>{% endfor %}</div></section>{% endif %}
+</div></main>
+<footer class="wrap muted" style="padding-bottom:30px">Sinh tự động bởi Auditor (secaudit) · Dữ liệu gốc: agent/assessment.json, agent/transcript.jsonl</footer>
+</body>
+</html>

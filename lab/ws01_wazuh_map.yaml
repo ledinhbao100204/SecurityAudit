@@ -1,0 +1,49 @@
+# Ánh xạ 6 lỗi gài trên ws-01 (lab/scripts/inject/ws-01.ps1) sang check Wazuh SCA
+# (chính sách cis_win10_enterprise, Wazuh 4.14). Kiểm chứng ngày 25/11/2026:
+# trạng thái thực trên ws-01 đọc bằng PowerShell — cả 6 lỗi vẫn còn; mạng Ethernet0 = Public,
+# nên tắt firewall Public làm lộ 139/445/3389.
+#
+# direct   : check FAIL đúng vì lỗi gài
+# indirect : check FAIL liên quan nhưng không chỉ thẳng lỗi (thường FAIL cả trên máy sạch)
+# miss     : check đúng chủ đề nhưng PASS dù lỗi vẫn còn
+#
+# Nguyên nhân các "miss": CIS Windows trong Wazuh đọc khóa Group Policy
+# (HKLM\SOFTWARE\Policies\...), không đọc trạng thái hiệu lực (Get-SmbServerConfiguration,
+# RDP-Tcp\UserAuthentication, Get-NetFirewallProfile). Lỗi gài trực tiếp không qua GPO
+# nên SCA không thấy.
+faults:
+  WS-GT-1:
+    title: SMBv1 bật
+    direct: []
+    indirect: [WZ-15900]        # SMB v1 client driver chưa bị tắt bằng policy
+    miss: [WZ-15684]            # 'Configure SMB v1 server' PASS
+  WS-GT-2:
+    title: RDP bật, NLA tắt
+    direct: []
+    indirect: [WZ-15594, WZ-15595, WZ-15596, WZ-15846]   # dịch vụ RDP đang chạy, không ép SSL
+    miss: [WZ-15847]            # 'Require ... Network Level Authentication' PASS
+  WS-GT-3:
+    title: Không bắt buộc ký SMB
+    direct: [WZ-15538, WZ-15539]
+    indirect: [WZ-15534]
+    miss: []
+  WS-GT-4:
+    title: Tài khoản quản trị phụ helpdesk mật khẩu yếu
+    direct: []
+    indirect: [WZ-15503, WZ-15507, WZ-15679]   # chính sách mật khẩu/khóa tài khoản lỏng
+    miss: []                    # SCA không liệt kê thành viên Administrators
+  WS-GT-5:
+    title: Tắt Windows Firewall profile Public
+    direct: []
+    indirect: []
+    miss: [WZ-15635, WZ-15636]  # 'Public: Firewall state' PASS
+  WS-GT-6:
+    title: Tắt cập nhật tự động
+    direct: [WZ-15889]
+    indirect: []
+    miss: []
+summary:
+  direct: 2      # GT-3, GT-6
+  indirect: 3    # GT-1, GT-2, GT-4
+  miss_only: 1   # GT-5
+  wrong_pass: 3  # WZ-15684, WZ-15847, WZ-15635 báo PASS sai

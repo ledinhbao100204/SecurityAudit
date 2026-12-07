@@ -1,0 +1,253 @@
+# Bộ rule cho máy trạm/máy chủ Windows (Windows 10/11, Server 2019+).
+# Facts do helper collect.ps1 thu thập: TRẠNG THÁI HIỆU LỰC (Get-SmbServerConfiguration,
+# Get-NetFirewallProfile, nhóm Administrators...), không phải khóa Group Policy.
+# Cấu trúc rule giống rules/linux (xem rules/linux/00-ruleset.yaml).
+rules:
+  - id: WIN-001
+    title: SMBv1 đã bị tắt
+    category: services
+    severity: high
+    likelihood: 3
+    impact: 4
+    applies_to: {os_family: [windows]}
+    description: Giao thức SMBv1 (lỗi thời, không mã hoá, không chống giả mạo) vẫn được bật trên máy.
+    rationale: >
+      SMBv1 là bề mặt khai thác của EternalBlue (MS17-010) mà WannaCry/NotPetya dùng để lây lan
+      ngang trong mạng nội bộ không cần mật khẩu. Microsoft đã ngừng hỗ trợ và khuyến nghị gỡ bỏ.
+    check: {fact: win.smb.smb1_enabled, op: is_false}
+    evidence: [win.smb.smb1_server, win.smb.smb1_feature, win.smb.server_running]
+    remediation:
+      summary: Tắt SMBv1 ở cả máy chủ SMB và tính năng hệ điều hành, rồi khởi động lại.
+      commands: |
+        Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force
+        Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart
+        Restart-Computer
+      verify: >-
+        (Get-SmbServerConfiguration).EnableSMB1Protocol  (False) và
+        (Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol).State  (Disabled)
+    references:
+      cis: Ensure 'Configure SMB v1 server' is set to 'Disabled'
+      attack: [T1210, T1570]
+
+  - id: WIN-002
+    title: Máy chủ SMB bắt buộc ký gói tin
+    category: services
+    severity: medium
+    likelihood: 2
+    impact: 3
+    applies_to: {os_family: [windows]}
+    description: Máy chủ SMB không bắt buộc ký (SMB signing), cho phép chuyển tiếp/giả mạo phiên.
+    rationale: >
+      Không ký SMB thì kẻ tấn công trong cùng mạng có thể NTLM relay (ví dụ dùng Responder +
+      ntlmrelayx) để đăng nhập vào máy này bằng phiên xác thực của người khác.
+    check: {fact: win.smb.server_require_signing, op: is_true}
+    evidence: [win.smb.server_enable_signing, win.smb.client_require_signing]
+    remediation:
+      summary: Bật bắt buộc ký SMB phía máy chủ (và nên bật cả phía client).
+      commands: |
+        Set-SmbServerConfiguration -RequireSecuritySignature $true -EnableSecuritySignature $true -Force
+        Set-SmbClientConfiguration -RequireSecuritySignature $true -Force
+      verify: >-
+        (Get-SmbServerConfiguration).RequireSecuritySignature  (True)
+    references:
+      cis: "Ensure 'Microsoft network server: Digitally sign communications (always)' is set to 'Enabled'"
+      attack: [T1557.001]
+
+  - id: WIN-003
+    title: Remote Desktop bắt buộc Network Level Authentication
+    category: remote_access
+    severity: high
+    likelihood: 3
+    impact: 4
+    applies_to: {os_family: [windows]}
+    description: Remote Desktop đang bật nhưng không yêu cầu NLA, phiên RDP được tạo trước khi người dùng xác thực.
+    rationale: >
+      Không có NLA, bất kỳ ai tới được cổng 3389 đều mở được màn hình đăng nhập: dễ dò mật khẩu,
+      và lộ bề mặt cho các lỗ hổng tiền xác thực của RDP (như BlueKeep CVE-2019-0708).
+    check: {fact: win.rdp.nla_missing, op: is_false}
+    evidence: [win.rdp.enabled, win.rdp.nla_required, win.rdp.security_layer]
+    remediation:
+      summary: Bật NLA cho RDP (hoặc tắt RDP nếu không cần).
+      commands: |
+        Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name UserAuthentication -Value 1
+        # hoặc tắt hẳn RDP:
+        # Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name fDenyTSConnections -Value 1
+      verify: >-
+        (Get-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp').UserAuthentication  (1)
+    references:
+      cis: "Ensure 'Require user authentication for remote connections by using Network Level Authentication' is set to 'Enabled'"
+      attack: [T1021.001, T1110]
+
+  - id: WIN-004
+    title: Windows Firewall bật trên mọi profile
+    category: firewall
+    severity: medium
+    likelihood: 3
+    impact: 3
+    applies_to: {os_family: [windows]}
+    description: Có profile Windows Firewall (Domain/Private/Public) bị tắt.
+    rationale: >
+      Profile bị tắt thì mọi dịch vụ đang lắng nghe (SMB 445, RDP 3389, RPC 135...) lộ ra mạng
+      khi máy nhận mạng thuộc profile đó. Profile Public dùng cho mạng không tin cậy nên càng nguy hiểm.
+    check: {fact: win.firewall.disabled_profiles, op: empty}
+    evidence: [win.firewall.active_categories, win.firewall.active_profile_disabled, network.listening_ports]
+    remediation:
+      summary: Bật firewall cho cả ba profile.
+      commands: |
+        Set-NetFirewallProfile -Profile Domain,Private,Public -Enabled True -DefaultInboundAction Block
+      verify: >-
+        Get-NetFirewallProfile | Format-Table Name, Enabled   (tất cả True)
+    references:
+      cis: "Ensure 'Windows Firewall: Public: Firewall state' is set to 'On (recommended)'"
+      attack: [T1046, T1210]
+
+  - id: WIN-005
+    title: Nhóm Administrators chỉ gồm tài khoản được phê duyệt
+    category: accounts
+    severity: high
+    likelihood: 2
+    impact: 4
+    applies_to: {os_family: [windows]}
+    description: Nhóm Administrators cục bộ có tài khoản đang hoạt động nằm ngoài danh sách được phê duyệt.
+    rationale: >
+      Tài khoản quản trị phụ (helpdesk, test...) thường dùng mật khẩu yếu/chung và ít được theo dõi;
+      chiếm được nó là có toàn quyền trên máy và có thể dùng lại thông tin xác thực để di chuyển ngang.
+    check: {fact: win.accounts.unapproved_admins, op: empty}
+    evidence: [win.accounts.admins, win.accounts.approved_admins, win.accounts.enabled_users]
+    remediation:
+      summary: Gỡ tài khoản khỏi nhóm Administrators, vô hiệu hoá nếu không dùng; nếu cần thì thêm vào danh sách phê duyệt (policy.windows_approved_admins).
+      commands: |
+        Remove-LocalGroupMember -SID S-1-5-32-544 -Member <user>
+        Disable-LocalUser -Name <user>
+      verify: >-
+        Get-LocalGroupMember -SID S-1-5-32-544
+    references:
+      cis: Ensure only approved accounts are members of the local Administrators group
+      attack: [T1078.003, T1098]
+
+  - id: WIN-006
+    title: Độ dài mật khẩu tối thiểu từ 14 ký tự
+    category: password_policy
+    severity: medium
+    likelihood: 2
+    impact: 3
+    applies_to: {os_family: [windows]}
+    description: Chính sách mật khẩu cục bộ cho phép mật khẩu ngắn hơn 14 ký tự.
+    rationale: Mật khẩu ngắn bị dò hoặc bẻ băm NTLM nhanh; cùng ngưỡng 14 ký tự như PWD-001 bên Linux.
+    check: {fact: win.password.min_length, op: gte, value: 14}
+    evidence: [win.password.complexity, win.password.max_age_days, win.password.history]
+    remediation:
+      summary: Đặt độ dài mật khẩu tối thiểu 14 và bật độ phức tạp (Local Security Policy hoặc GPO).
+      commands: |
+        net accounts /minpwlen:14
+        # độ phức tạp: secpol.msc > Account Policies > Password Policy > Password must meet complexity requirements
+      verify: >-
+        net accounts   (Minimum password length = 14)
+    references:
+      cis: "Ensure 'Minimum password length' is set to '14 or more character(s)'"
+      attack: [T1110]
+
+  - id: WIN-007
+    title: Khoá tài khoản sau tối đa 10 lần đăng nhập sai
+    category: password_policy
+    severity: medium
+    likelihood: 2
+    impact: 3
+    applies_to: {os_family: [windows]}
+    description: Không có ngưỡng khoá tài khoản (hoặc ngưỡng quá cao), cho phép dò mật khẩu không giới hạn.
+    rationale: Không khoá tài khoản thì dò mật khẩu qua SMB/RDP chỉ bị giới hạn bởi tốc độ mạng.
+    check: {fact: win.password.lockout_ok, op: is_true}
+    evidence: [win.password.lockout_threshold]
+    remediation:
+      summary: Đặt ngưỡng khoá 5–10 lần sai, thời gian khoá ≥ 15 phút.
+      commands: |
+        net accounts /lockoutthreshold:5 /lockoutduration:15 /lockoutwindow:15
+      verify: >-
+        net accounts   (Lockout threshold = 5)
+    references:
+      cis: "Ensure 'Account lockout threshold' is set to '5 or fewer invalid logon attempt(s), but not 0'"
+      attack: [T1110.001]
+
+  - id: WIN-008
+    title: Cập nhật tự động không bị tắt
+    category: patching
+    severity: medium
+    likelihood: 2
+    impact: 3
+    applies_to: {os_family: [windows]}
+    description: Windows Update tự động bị tắt (chính sách NoAutoUpdate, chỉ thông báo, hoặc dịch vụ wuauserv bị vô hiệu).
+    rationale: Máy không tự vá sẽ nhanh chóng tích luỹ lỗ hổng đã có mã khai thác công khai.
+    check: {fact: win.update.auto_update_disabled, op: is_false}
+    evidence: [win.update.no_auto_update_policy, win.update.wuauserv_start, win.update.last_hotfix, win.update.last_hotfix_date]
+    remediation:
+      summary: Bỏ chính sách tắt cập nhật, bật lại dịch vụ Windows Update.
+      commands: |
+        Remove-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -Name NoAutoUpdate
+        Set-Service wuauserv -StartupType Manual; Start-Service wuauserv
+      verify: >-
+        (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU').NoAutoUpdate  (không tồn tại hoặc 0)
+    references:
+      cis: "Ensure 'Configure Automatic Updates' is set to 'Enabled'"
+      attack: [T1190, T1210]
+
+  - id: WIN-009
+    title: Microsoft Defender bảo vệ thời gian thực đang bật
+    category: os
+    severity: high
+    likelihood: 2
+    impact: 4
+    applies_to: {os_family: [windows]}
+    description: Microsoft Defender Antivirus hoặc bảo vệ thời gian thực đang tắt.
+    rationale: Máy trạm không có chống mã độc thời gian thực là điểm vào dễ nhất cho phishing/mã độc.
+    check: {fact: win.defender.realtime, op: is_true}
+    evidence: [win.defender.signature_age_days]
+    remediation:
+      summary: Bật lại bảo vệ thời gian thực.
+      commands: |
+        Set-MpPreference -DisableRealtimeMonitoring $false
+      verify: >-
+        (Get-MpComputerStatus).RealTimeProtectionEnabled  (True)
+    references:
+      cis: "Ensure 'Turn off real-time protection' is set to 'Disabled'"
+      attack: [T1685]
+
+  - id: WIN-010
+    title: User Account Control đang bật
+    category: privilege
+    severity: high
+    likelihood: 2
+    impact: 4
+    applies_to: {os_family: [windows]}
+    description: UAC (EnableLUA) bị tắt, mọi tiến trình của quản trị viên chạy với toàn quyền.
+    rationale: Tắt UAC làm mất ranh giới giữa quyền người dùng và quyền quản trị.
+    check: {fact: win.uac.enabled, op: is_true}
+    evidence: [win.uac.consent_prompt_admin]
+    remediation:
+      summary: Bật lại UAC và khởi động lại.
+      commands: |
+        Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA -Value 1
+      verify: >-
+        (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System').EnableLUA  (1)
+    references:
+      cis: "Ensure 'User Account Control: Run all administrators in Admin Approval Mode' is set to 'Enabled'"
+      attack: [T1548.002]
+
+  - id: WIN-011
+    title: Tài khoản Guest bị vô hiệu hoá
+    category: accounts
+    severity: medium
+    likelihood: 2
+    impact: 3
+    applies_to: {os_family: [windows]}
+    description: Tài khoản Guest (RID 501) đang được bật.
+    rationale: Guest cho phép truy cập không cần định danh người dùng.
+    check: {fact: win.accounts.guest_enabled, op: is_false}
+    remediation:
+      summary: Vô hiệu hoá tài khoản Guest.
+      commands: |
+        Get-LocalUser | Where-Object { $_.SID -like '*-501' } | Disable-LocalUser
+      verify: >-
+        Get-LocalUser | Where-Object { $_.SID -like '*-501' }   (Enabled = False)
+    references:
+      cis: "Ensure 'Accounts: Guest account status' is set to 'Disabled'"
+      attack: [T1078.001]

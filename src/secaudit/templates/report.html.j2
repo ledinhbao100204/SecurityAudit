@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo đánh giá an toàn — {{ r.run_id }}</title>
+<style>
+{% include "_style.css.j2" %}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">Autonomous Security Audit · Tầng 1 — chu trình kiểm tra cơ bản</div>
+    <h1>Báo cáo đánh giá an toàn &amp; tuân thủ hệ thống</h1>
+    <div class="meta">
+      <span>Mã lần chạy: <b class="mono">{{ r.run_id }}</b></span>
+      <span>Thời gian: <b>{{ r.started_at|fmt_time }}</b></span>
+      <span>Bộ rule: <b>{{ r.ruleset.name }} v{{ r.ruleset.version }}</b> ({{ r.ruleset.rule_count }} rule)</span>
+      <span>Phạm vi: <b>{{ r.summary.hosts_assessed }}/{{ r.summary.hosts_total }} máy</b></span>
+    </div>
+  </div>
+</header>
+<nav class="toc"><div class="wrap">
+  <a href="#tongquan">Tổng quan</a><a href="#may">Theo máy</a><a href="#matran">Ma trận nhóm kiểm tra</a>
+  <a href="#uutien">Rủi ro ưu tiên</a><a href="#lotrinh">Lộ trình xử lý</a><a href="#chitiet">Chi tiết phát hiện</a>
+  {% if r.hosts|selectattr('sources')|list %}<a href="#nguonkhac">Nguồn bổ sung</a>{% endif %}
+  <a href="#phuluc">Phụ lục</a>
+</div></nav>
+
+<main class="wrap">
+{# ======================= TỔNG QUAN ======================= #}
+<section id="tongquan">
+  <h2>Tổng quan</h2>
+  <p class="sub">Điểm tuân thủ có trọng số theo mức nghiêm trọng của rule; điểm toàn hệ thống lấy trung bình theo mức quan trọng của từng máy.</p>
+  <div class="kpis">
+    <div class="card pad kpi">
+      <div class="label">Điểm tuân thủ toàn hệ thống</div>
+      {% set c = r.summary.compliance %}
+      <div class="big">{{ '%.1f'|format(c) if c is not none else '—' }}<span style="font-size:18px;color:var(--ink3)">/100</span></div>
+      <div class="bar"><i style="width:{{ c or 0 }}%;background:{{ '#1f7a4d' if (c or 0) >= 90 else '#7a9a1d' if (c or 0) >= 75 else '#c58a06' if (c or 0) >= 60 else '#b42318' }}"></i></div>
+    </div>
+    <div class="card pad kpi">
+      <div class="label">Phát hiện cần xử lý</div>
+      <div class="big">{{ r.summary.findings_total }}</div>
+      <div class="bands">
+        {% for b in BANDS %}<span class="badge b-{{ b }}">{{ r.summary.band_counts[b] }} {{ BAND_LABELS[b]|lower }}</span>{% endfor %}
+      </div>
+    </div>
+    <div class="card pad kpi">
+      <div class="label">Rủi ro cao nhất</div>
+      {% if top %}{% set f = top[0] %}
+      <div class="big">{{ f[1].risk.score }}<span style="font-size:18px;color:var(--ink3)">/25</span></div>
+      <div class="note"><span class="mono">{{ f[1].rule_id }}</span> trên <b>{{ f[0].asset.id }}</b></div>
+      {% else %}<div class="big">0</div><div class="note">Không có phát hiện</div>{% endif %}
+    </div>
+    <div class="card pad kpi">
+      <div class="label">Máy được đánh giá</div>
+      <div class="big">{{ r.summary.hosts_assessed }}<span style="font-size:18px;color:var(--ink3)">/{{ r.summary.hosts_total }}</span></div>
+      {% set bad = r.hosts|selectattr('collection.status','in',['failed','partial'])|list %}
+      <div class="note">{% if bad %}{{ bad|length }} máy thu thập chưa trọn vẹn (xem phụ lục C){% else %}Thu thập đầy đủ trên mọi máy{% endif %}</div>
+    </div>
+  </div>
+</section>
+
+{# ======================= THEO MÁY ======================= #}
+<section id="may">
+  <h2>Kết quả theo máy</h2>
+  <p class="sub">Sắp xếp từ máy có điểm tuân thủ thấp nhất. Độ phủ = tỷ lệ rule áp dụng được đánh giá thành công.</p>
+  <div class="card" style="overflow-x:auto">
+  <table>
+    <thead><tr><th>Máy</th><th>Vai trò / ngữ cảnh</th><th>Điểm tuân thủ</th><th class="num">Độ phủ</th><th>Phát hiện theo mức rủi ro</th><th class="num">Rủi ro cao nhất</th><th>Thu thập</th></tr></thead>
+    <tbody>
+    {% for h in hosts_sorted %}
+      <tr>
+        <td><b class="mono">{{ h.asset.id }}</b><div class="muted" style="font-size:12px">{{ h.asset.os }}</div></td>
+        <td>{{ h.asset.role }}<div class="muted" style="font-size:12px">{{ EXPOSURE_LABELS.get(h.asset.exposure, h.asset.exposure) }} · quan trọng: {{ SEVERITY_LABELS[h.asset.criticality]|lower }}</div></td>
+        {% if h.score and h.score.compliance is not none %}
+        {% set c = h.score.compliance %}
+        <td style="min-width:150px"><b>{{ '%.1f'|format(c) }}</b> <span class="muted">({{ h.score.status_counts.PASS }} đạt / {{ h.score.status_counts.FAIL }} không đạt)</span>
+          <div class="bar"><i style="width:{{ c }}%;background:{{ '#1f7a4d' if c >= 90 else '#7a9a1d' if c >= 75 else '#c58a06' if c >= 60 else '#b42318' }}"></i></div></td>
+        <td class="num">{{ '%.0f'|format(h.score.coverage) }}%</td>
+        <td>{% for b in BANDS %}{% if h.score.band_counts[b] %}<span class="badge b-{{ b }}">{{ h.score.band_counts[b] }} {{ BAND_LABELS[b]|lower }}</span> {% endif %}{% endfor %}{% if not h.findings %}<span class="muted">Không có</span>{% endif %}</td>
+        <td class="num">{{ h.score.max_risk or '—' }}</td>
+        {% else %}
+        <td colspan="4" class="muted">{{ h.collection.errors|first if h.collection.errors else 'Chưa đánh giá' }}</td>
+        {% endif %}
+        <td><span class="badge c-{{ h.collection.status }}">{{ {'ok':'Đầy đủ','partial':'Một phần','failed':'Thất bại','skipped':'Bỏ qua'}[h.collection.status] }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{# ======================= MA TRẬN ======================= #}
+<section id="matran">
+  <h2>Ma trận nhóm kiểm tra × máy</h2>
+  <p class="sub">Tỷ lệ rule đạt trong từng nhóm theo đề cương (bảy nhóm kiểm tra). Ô trống: nhóm không có rule áp dụng cho máy đó.</p>
+  <div class="card" style="overflow-x:auto">
+  <table class="heat">
+    <thead><tr><th>Nhóm kiểm tra</th>{% for h in r.hosts %}<th style="text-align:center" class="mono">{{ h.asset.id }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for g, label in GROUP_LABELS.items() %}
+      <tr><td>{{ label }}</td>
+      {% for h in r.hosts %}{% set v = r.summary.group_matrix[g][h.asset.id] %}
+        <td class="cell {{ 'h-na' if v is none else 'h-a' if v >= 90 else 'h-b' if v >= 70 else 'h-c' if v >= 50 else 'h-d' }}">{{ '—' if v is none else '%.0f%%'|format(v) }}</td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{# ======================= TOP RỦI RO ======================= #}
+<section id="uutien">
+  <h2>10 rủi ro cần ưu tiên</h2>
+  <p class="sub">Điểm rủi ro = Khả năng xảy ra × Mức ảnh hưởng (thang 5×5), đã xét mức phơi nhiễm và mức quan trọng của từng máy.</p>
+  <div class="card" style="overflow-x:auto">
+  <table>
+    <thead><tr><th>#</th><th>Phát hiện</th><th>Máy</th><th>Mức rủi ro</th><th class="num">L × I</th><th>MITRE ATT&amp;CK</th></tr></thead>
+    <tbody>
+    {% for h, f in top %}
+      <tr>
+        <td class="muted">{{ loop.index }}</td>
+        <td><a href="#f-{{ h.asset.id }}-{{ f.rule_id }}"><span class="mono">{{ f.rule_id }}</span></a> {{ f.title }}</td>
+        <td class="mono">{{ h.asset.id }}</td>
+        <td><span class="badge b-{{ f.risk.band }}">{{ BAND_LABELS[f.risk.band] }}</span></td>
+        <td class="num">{{ f.risk.likelihood }} × {{ f.risk.impact }} = <b>{{ f.risk.score }}</b></td>
+        <td class="refs">{% for t in f.references.attack %}<a class="mono" href="{{ t|attack_url }}" target="_blank" rel="noopener">{{ t }}</a>{% else %}<span class="muted">—</span>{% endfor %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">Không có phát hiện nào.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+{# ======================= LỘ TRÌNH ======================= #}
+<section id="lotrinh">
+  <h2>Lộ trình xử lý ưu tiên</h2>
+  <p class="sub">Các phát hiện cùng rule được gom lại để một thay đổi cấu hình áp dụng cho nhiều máy cùng lúc.</p>
+  <div class="card pad">
+  {% for band, (title, window) in PHASES.items() %}
+    {% if phases[band] %}
+    <div class="phase p-{{ band }}">
+      <h3>{{ title }}<span>{{ window }}</span></h3>
+      <ol>
+      {% for it in phases[band] %}
+        <li><span class="mono">{{ it.rule_id }}</span> — {{ it.summary }}
+          <div>{% for hid in it.hosts %}<a class="hosttag" href="#f-{{ hid }}-{{ it.rule_id }}">{{ hid }}</a>{% endfor %}</div></li>
+      {% endfor %}
+      </ol>
+    </div>
+    {% endif %}
+  {% endfor %}
+  {% if not r.summary.findings_total %}<p class="muted">Không có hạng mục cần xử lý.</p>{% endif %}
+  </div>
+</section>
+
+{# ======================= CHI TIẾT ======================= #}
+<section id="chitiet">
+  <h2>Chi tiết phát hiện</h2>
+  <p class="sub">Mỗi phát hiện gồm giá trị thực tế so với yêu cầu, bằng chứng thu thập được, lý do nguy hiểm và lệnh khắc phục cụ thể.</p>
+  {% for h in r.hosts if h.findings %}
+  <div class="hostsec">
+    <div class="hosthead">
+      <h3 class="mono">{{ h.asset.id }}</h3>
+      <span class="muted">{{ h.asset.role }} · {{ EXPOSURE_LABELS.get(h.asset.exposure, h.asset.exposure) }} · quan trọng: {{ SEVERITY_LABELS[h.asset.criticality]|lower }}</span>
+      {% if h.asset.business_function %}<span class="muted">— {{ h.asset.business_function }}</span>{% endif %}
+    </div>
+    {% for hh, f in findings if hh.asset.id == h.asset.id %}
+    <div class="card finding" id="f-{{ h.asset.id }}-{{ f.rule_id }}">
+      <div class="fh">
+        <span class="badge b-{{ f.risk.band }}">{{ BAND_LABELS[f.risk.band] }}</span>
+        <span class="rid">{{ f.rule_id }}</span><span class="t">{{ f.title }}</span>
+        <span class="score">Rủi ro {{ f.risk.likelihood }} × {{ f.risk.impact }} = <b>{{ f.risk.score }}</b>/25 · mức nghiêm trọng của lỗi: {{ SEVERITY_LABELS[f.severity]|lower }} · {{ CATEGORY_LABELS.get(f.category, f.category) }}</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>{{ f.description }}</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">{{ f.message }}</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>{{ f.rationale }}</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev">{% for k, v in f.evidence.items() %}<tr><td>{{ k }}</td><td>{{ v|value }}</td></tr>{% endfor %}</table>
+        </div>
+        {% if f.remediation %}
+        <div class="full"><div class="k">Khắc phục</div>{{ f.remediation.summary }}
+          {% if f.remediation.commands %}<pre>{{ f.remediation.commands|trim }}</pre>{% endif %}
+        </div>
+        {% if f.remediation.verify %}<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">{{ f.remediation.verify }}</span></div>{% endif %}
+        {% if f.remediation.caution %}<div><div class="k">Lưu ý</div><div class="caution">{{ f.remediation.caution }}</div></div>{% endif %}
+        {% endif %}
+        <div class="full refs"><div class="k">Tham chiếu</div>
+          {% if f.references.cis %}<span>CIS: {{ f.references.cis }}</span><br>{% endif %}
+          {% if f.references.attack %}MITRE ATT&amp;CK: {% for t in f.references.attack %}<a class="mono" href="{{ t|attack_url }}" target="_blank" rel="noopener">{{ t }}</a>{% endfor %}{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">Không có phát hiện nào.</p>{% endfor %}
+</section>
+
+{# ======================= NGUỒN BỔ SUNG ======================= #}
+{% set lyn_hosts = r.hosts|selectattr('sources')|list %}
+{% if lyn_hosts %}
+<section id="nguonkhac">
+  <h2>Nguồn kiểm tra bổ sung</h2>
+  <p class="sub">Kết quả từ các công cụ độc lập, thu thập cùng lần chạy. Tầng 1 chỉ trình bày nguyên trạng, không dùng để chấm điểm; việc đối chiếu với các phát hiện ở trên do AI agent thực hiện.</p>
+  {% for h in lyn_hosts if h.sources.get('lynis') %}{% set L = h.sources.lynis %}
+  <div class="card pad" style="margin-bottom:12px">
+    <h3><span class="mono">{{ h.asset.id }}</span> · Lynis {{ L.version or '' }}</h3>
+    {% if not L.present %}<p class="muted">Lynis chưa được cài trên máy này.</p>
+    {% elif L.error %}<p class="caution">{{ L.error }}</p>
+    {% else %}
+    <p>Chỉ số hardening: <b>{{ L.hardening_index if L.hardening_index is not none else '—' }}</b>/100 ·
+       {{ L.tests_executed or 0 }} bài kiểm tra · <b>{{ L.warnings|length }}</b> cảnh báo · {{ L.suggestions|length }} gợi ý</p>
+    {% if L.warnings %}
+    <table style="margin-top:6px"><thead><tr><th>Test</th><th>Cảnh báo</th><th>Chi tiết</th></tr></thead><tbody>
+      {% for w in L.warnings %}<tr><td class="mono">{{ w.test_id }}</td><td>{{ w.message }}</td><td class="muted">{{ w.details }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% endif %}
+    {% if L.suggestions %}
+    <details style="margin-top:8px"><summary>{{ L.suggestions|length }} gợi ý của Lynis</summary>
+      <table style="margin-top:6px"><thead><tr><th>Test</th><th>Gợi ý</th><th>Chi tiết</th></tr></thead><tbody>
+        {% for g in L.suggestions %}<tr><td class="mono">{{ g.test_id }}</td><td>{{ g.message }}</td><td class="muted">{{ g.details }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  {% set ov_hosts = lyn_hosts|selectattr('sources.openvas', 'defined')|list %}
+  {% if ov_hosts %}
+  <h3 style="margin-top:22px">OpenVAS / Greenbone — quét lỗ hổng qua mạng</h3>
+  <p class="sub">Báo cáo {{ ov_hosts[0].sources.openvas.report_id }} · kết thúc {{ ov_hosts[0].sources.openvas.scan_end|fmt_time }} ·
+    chỉ giữ kết quả có độ tin cậy QoD ≥ {{ ov_hosts[0].sources.openvas.min_qod }}, bỏ mức Log. Điểm là CVSS gốc của lỗ hổng, chưa xét ngữ cảnh.</p>
+  <div class="card"><table>
+    <thead><tr><th>Máy</th><th>Hệ điều hành (OpenVAS nhận diện)</th><th>Quét có xác thực</th><th>NT / C / TB / T</th><th>CVSS cao nhất</th></tr></thead>
+    <tbody>{% for h in ov_hosts %}{% set O = h.sources.openvas %}
+      <tr><td class="mono">{{ h.asset.id }}</td><td>{{ O.os or '—' }}</td>
+        <td>{% for k, v in O.auth.items() %}<span style="color:var(--{{ 'pass' if v == 'success' else 'fail' }});font-weight:600">{{ k|upper }} {{ 'thành công' if v == 'success' else 'thất bại' }}</span>{% if not loop.last %} · {% endif %}{% else %}<span class="muted">không</span>{% endfor %}</td>
+        <td class="num">{{ O.counts.critical }} / {{ O.counts.high }} / {{ O.counts.medium }} / {{ O.counts.low }}</td>
+        <td class="num">{{ O.max_severity }}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% for h in ov_hosts if h.sources.openvas.results %}{% set O = h.sources.openvas %}
+  <details style="margin-top:8px"{% if h.collection.status == 'skipped' %} open{% endif %}>
+    <summary><span class="mono">{{ h.asset.id }}</span>: {{ O.results|length }} kết quả OpenVAS{% if h.collection.status == 'skipped' %} (nguồn dữ liệu duy nhất cho máy này){% endif %}</summary>
+    <table style="margin-top:6px"><thead><tr><th>Mã</th><th>Lỗ hổng</th><th>Cổng</th><th>CVSS</th><th>QoD</th><th>CVE</th><th>Khắc phục</th></tr></thead><tbody>
+      {% for x in O.results %}<tr><td class="mono" style="font-size:11.5px">{{ x.id }}</td><td>{{ x.name }}<div class="muted" style="font-size:12px">{{ x.detail }}</div></td>
+        <td class="mono">{{ x.port }}</td><td class="num">{{ x.severity }}</td><td class="num">{{ x.qod }}%</td>
+        <td class="mono" style="font-size:11.5px">{{ x.cves[:3]|join(', ') }}{% if x.cve_count > 3 %} +{{ x.cve_count - 3 }}{% endif %}</td>
+        <td class="muted">{{ x.solution }}</td></tr>{% endfor %}
+    </tbody></table>
+  </details>
+  {% endfor %}
+  {% endif %}
+
+  {% set wz_hosts = lyn_hosts|selectattr('sources.wazuh', 'defined')|list %}
+  {% if wz_hosts %}
+  <h3 style="margin-top:22px">Wazuh SCA — chính sách CIS chạy bằng agent trên máy</h3>
+  <div class="card"><table>
+    <thead><tr><th>Máy</th><th>Agent</th><th>Policy</th><th class="num">Điểm</th><th class="num">Đạt / Lỗi / Không áp dụng</th></tr></thead>
+    <tbody>{% for h in wz_hosts %}{% set W = h.sources.wazuh %}{% for p in W.policies %}
+      <tr><td class="mono">{{ h.asset.id }}</td><td>{{ W.agent_id }} · {{ W.agent_status }}</td><td>{{ p.name or p.policy_id }}</td>
+        <td class="num">{{ p.score }}%</td><td class="num">{{ p.pass }} / {{ p.fail }} / {{ p.not_applicable }}</td></tr>
+    {% else %}<tr><td class="mono">{{ h.asset.id }}</td><td>{{ W.agent_id }} · {{ W.agent_status }}</td><td colspan="3" class="muted">Chưa có policy nào</td></tr>{% endfor %}{% endfor %}</tbody></table></div>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ======================= PHỤ LỤC ======================= #}
+<section id="phuluc">
+  <h2>Phụ lục</h2>
+  <p class="sub">A. Kết quả đầy đủ theo máy · B. Phương pháp chấm điểm · C. Thông tin lần chạy và thu thập</p>
+
+  <div class="card pad">
+    <h3>A. Kết quả đầy đủ theo máy</h3>
+    {% for h in r.hosts if h.results %}
+    <details>
+      <summary><b class="mono">{{ h.asset.id }}</b> — {{ h.score.status_counts.PASS }} đạt, {{ h.score.status_counts.FAIL }} không đạt, {{ h.score.status_counts.ERROR }} lỗi, {{ h.score.status_counts.NOT_APPLICABLE }} không áp dụng</summary>
+      <table style="margin-top:8px">
+        <thead><tr><th>Rule</th><th>Nội dung</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+        {% for c in h.results %}
+          <tr><td class="mono">{{ c.rule_id }}</td><td>{{ c.title }}</td>
+              <td><span class="badge s-{{ c.status }}">{{ STATUS_LABELS[c.status] }}</span></td>
+              <td class="muted" style="font-size:12.5px">{{ '' if c.status == 'PASS' else c.message }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+    {% endfor %}
+  </div>
+
+  <div class="card pad method" style="margin-top:14px">
+    <h3>B. Phương pháp chấm điểm</h3>
+    <p><b>Rủi ro của mỗi phát hiện</b> theo ma trận 5×5 Khả năng (L) × Ảnh hưởng (I), kết hợp thuộc tính của rule và ngữ cảnh tài sản trong inventory:</p>
+    <p><code>L = likelihood_rule (1–3) + exposure_máy (nội bộ 1, quản trị 2, public 3) − 1</code></p>
+    <p><code>I = 1 + ⌊(impact_rule (1–4) + criticality_máy (1–4) − 2) × 2/3⌋</code></p>
+    <p>Điểm = L × I (1–25). Mức: nghiêm trọng ≥ 15, cao 10–14, trung bình 5–9, thấp 1–4.</p>
+    <p><b>Điểm tuân thủ của máy</b> = tổng trọng số rule đạt / tổng trọng số rule được đánh giá; trọng số theo mức nghiêm trọng: thấp 1, trung bình 2, cao 4, nghiêm trọng 8. Rule lỗi thu thập không tính vào điểm mà làm giảm độ phủ, để việc thiếu dữ liệu không bị che giấu thành "đạt".</p>
+    <p><b>Điểm toàn hệ thống</b> = trung bình điểm các máy, có trọng số theo mức quan trọng của máy.</p>
+  </div>
+
+  <div class="card pad" style="margin-top:14px">
+    <h3>C. Thông tin lần chạy và thu thập</h3>
+    <table class="ev">
+      <tr><td>run_id</td><td>{{ r.run_id }}</td></tr>
+      <tr><td>tool_version</td><td>secaudit {{ r.tool_version }} (schema {{ r.schema_version }})</td></tr>
+      <tr><td>thời gian</td><td>{{ r.started_at|fmt_time }} → {{ r.finished_at|fmt_time }}</td></tr>
+      <tr><td>ruleset</td><td>{{ r.ruleset.name }} v{{ r.ruleset.version }} · sha256 {{ r.ruleset.sha256[:16] }}…</td></tr>
+      <tr><td>inventory</td><td>sha256 {{ r.inventory_sha256[:16] }}…</td></tr>
+    </table>
+    <table style="margin-top:12px">
+      <thead><tr><th>Máy</th><th>Trạng thái</th><th>Transport</th><th>Helper</th><th>Thu thập lúc</th><th>Ghi chú</th></tr></thead>
+      <tbody>
+      {% for h in r.hosts %}
+        <tr><td class="mono">{{ h.asset.id }}</td>
+            <td><span class="badge c-{{ h.collection.status }}">{{ h.collection.status }}</span></td>
+            <td>{{ h.collection.transport }}</td><td class="mono">{{ h.collection.helper_version or '—' }}</td>
+            <td>{{ h.collection.collected_at|fmt_time }}</td>
+            <td style="font-size:12.5px">{% for e in h.collection.errors %}{{ e }}<br>{% else %}<span class="muted">—</span>{% endfor %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</main>
+<footer>Sinh tự động bởi Auditor (secaudit) {{ r.tool_version }} · Dữ liệu gốc: results.json, raw/, facts/ trong thư mục lần chạy</footer>
+</body>
+</html>

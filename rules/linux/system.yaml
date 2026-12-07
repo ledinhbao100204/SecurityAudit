@@ -1,0 +1,185 @@
+rules:
+  - id: OS-001
+    title: Hệ điều hành còn trong vòng đời hỗ trợ
+    category: os
+    severity: high
+    likelihood: 2
+    impact: 3
+    description: Phiên bản hệ điều hành không nằm trong danh sách được hỗ trợ (policy.supported_os).
+    rationale: Hệ điều hành hết hỗ trợ không còn nhận bản vá bảo mật; mọi lỗ hổng mới đều bị bỏ ngỏ vĩnh viễn.
+    check: {fact: os.supported, op: is_true}
+    evidence: [os.pretty_name, os.kernel]
+    remediation:
+      summary: Nâng cấp lên bản LTS còn hỗ trợ.
+      commands: |
+        sudo do-release-upgrade
+      verify: cat /etc/os-release
+    references:
+      cis: Ensure the operating system is a supported release
+      attack: [T1068, T1190]
+
+  - id: OS-002
+    title: Bật ngẫu nhiên hoá không gian địa chỉ (ASLR)
+    category: os
+    severity: medium
+    likelihood: 1
+    impact: 3
+    description: kernel.randomize_va_space khác 2.
+    rationale: ASLR làm khai thác lỗi bộ nhớ khó hơn đáng kể vì kẻ tấn công không đoán được địa chỉ.
+    check: {fact: sysctl.kernel.randomize_va_space, op: eq, value: 2}
+    remediation:
+      summary: Đặt kernel.randomize_va_space = 2.
+      commands: |
+        echo 'kernel.randomize_va_space = 2' | sudo tee /etc/sysctl.d/60-secaudit-aslr.conf
+        sudo sysctl --system
+      verify: sysctl kernel.randomize_va_space
+    references:
+      cis: Ensure address space layout randomization is enabled
+      attack: [T1068]
+
+  - id: OS-003
+    title: Tắt chuyển tiếp gói IPv4 trên máy không làm router
+    category: os
+    severity: low
+    likelihood: 1
+    impact: 2
+    description: net.ipv4.ip_forward đang bật.
+    rationale: >
+      Máy chủ chuyển tiếp gói có thể bị dùng làm bàn đạp (pivot) sang mạng khác.
+      Ngoại lệ hợp lệ: router, VPN gateway, máy chạy Docker/Kubernetes.
+    check: {fact: sysctl.net.ipv4.ip_forward, op: eq, value: 0}
+    remediation:
+      summary: Tắt ip_forward nếu máy không có vai trò định tuyến.
+      commands: |
+        echo 'net.ipv4.ip_forward = 0' | sudo tee /etc/sysctl.d/60-secaudit-forward.conf
+        sudo sysctl --system
+      verify: sysctl net.ipv4.ip_forward
+    references:
+      cis: Ensure IP forwarding is disabled
+      attack: [T1090]
+
+  - id: FS-001
+    title: Quyền truy cập /etc/shadow và /etc/gshadow chặt chẽ
+    category: filesystem
+    severity: high
+    likelihood: 1
+    impact: 4
+    description: File chứa hash mật khẩu có quyền rộng hơn 640 hoặc sai chủ sở hữu.
+    rationale: Người dùng thường đọc được hash mật khẩu sẽ bẻ khoá offline mà không để lại dấu vết.
+    check: {fact: files.shadow_perms_bad, op: empty}
+    evidence: [files.perms]
+    remediation:
+      summary: Đặt lại chủ sở hữu root:shadow và quyền 640.
+      commands: |
+        sudo chown root:shadow /etc/shadow /etc/gshadow
+        sudo chmod 640 /etc/shadow /etc/gshadow
+      verify: stat -c '%n %a %U:%G' /etc/shadow /etc/gshadow
+    references:
+      cis: Ensure permissions on /etc/shadow are configured
+      attack: [T1003.008]
+
+  - id: FS-002
+    title: Không có file ai cũng ghi được trong /etc
+    category: filesystem
+    severity: medium
+    likelihood: 2
+    impact: 3
+    description: Có file cấu hình trong /etc mà mọi người dùng đều sửa được.
+    rationale: File cấu hình ghi được bởi mọi người cho phép người dùng thường thay đổi hành vi dịch vụ chạy quyền root.
+    check: {fact: files.world_writable_etc, op: empty}
+    remediation:
+      summary: Gỡ quyền ghi cho "others".
+      commands: |
+        sudo chmod o-w <file>
+      verify: sudo find /etc -xdev -type f -perm -0002
+    references:
+      cis: Ensure world writable files and directories are secured
+
+  - id: LOG-001
+    title: Dịch vụ auditd đang chạy
+    category: logging
+    severity: medium
+    likelihood: 1
+    impact: 3
+    description: auditd không được cài hoặc không chạy.
+    rationale: >
+      Không có auditd thì không ghi lại được sự kiện nhạy cảm (sudo, sửa file hệ thống, đổi tài khoản).
+      Điều tra sự cố gần như không thể và kẻ tấn công hoạt động không bị phát hiện.
+    check: {fact: logging.auditd_active, op: is_true}
+    evidence: [logging.auditd_installed, logging.auditd_state]
+    remediation:
+      summary: Cài và bật auditd.
+      commands: |
+        sudo apt-get install -y auditd audispd-plugins
+        sudo systemctl enable --now auditd
+      verify: systemctl is-active auditd
+    references:
+      cis: Ensure auditd service is enabled and active
+      attack: [T1685.004, T1070]
+
+  - id: LOG-002
+    title: Log hệ thống (journald) được lưu bền vững
+    category: logging
+    severity: low
+    likelihood: 1
+    impact: 2
+    description: journald chỉ lưu log trong bộ nhớ, mất khi khởi động lại.
+    rationale: Log mất sau reboot nghĩa là mất bằng chứng; kẻ tấn công chỉ cần khởi động lại để xoá dấu vết.
+    check: {fact: logging.journald_persistent, op: is_true}
+    evidence: [logging.journald_storage]
+    remediation:
+      summary: Đặt Storage=persistent.
+      commands: |
+        sudo mkdir -p /etc/systemd/journald.conf.d
+        printf '[Journal]\nStorage=persistent\n' | sudo tee /etc/systemd/journald.conf.d/60-secaudit.conf
+        sudo systemctl restart systemd-journald
+      verify: ls -d /var/log/journal
+    references:
+      cis: Ensure journald log file access is configured / Ensure journald Storage is configured
+      attack: [T1685.006]
+
+  - id: PKG-001
+    title: Không còn bản cập nhật bảo mật chưa cài
+    category: patching
+    severity: medium
+    likelihood: 2
+    impact: 3
+    description: Có gói phần mềm còn bản vá bảo mật (từ kho -security) chưa được cài.
+    rationale: Lỗ hổng đã có bản vá thường cũng đã có mã khai thác công khai; khoảng thời gian chưa vá là cửa sổ tấn công.
+    applies_to:
+      requires: [packages.apt_present]
+    check: {fact: packages.security_upgradable_count, op: eq, value: 0}
+    evidence: [packages.security_upgradable, packages.apt_lists_age_days]
+    remediation:
+      summary: Cài các bản cập nhật bảo mật.
+      commands: |
+        sudo apt-get update
+        sudo apt-get upgrade -y
+      verify: apt list --upgradable 2>/dev/null | grep -- -security || echo "Đã cập nhật đủ"
+      caution: >
+        Kết quả phụ thuộc chỉ mục apt trên máy đích (auditor không chạy apt update vì đó là thao tác ghi).
+        Xem bằng chứng packages.apt_lists_age_days để biết độ mới của dữ liệu.
+    references:
+      cis: Ensure updates, patches, and additional security software are installed
+      attack: [T1190, T1068]
+
+  - id: PKG-002
+    title: Tự động cài bản vá bảo mật (unattended-upgrades) được bật
+    category: patching
+    severity: low
+    likelihood: 1
+    impact: 2
+    description: unattended-upgrades chưa cài hoặc chưa bật.
+    rationale: Vá tự động rút ngắn cửa sổ tấn công giữa lúc công bố bản vá và lúc quản trị viên kịp xử lý.
+    applies_to:
+      requires: [packages.apt_present]
+    check: {fact: packages.unattended_upgrades_enabled, op: is_true}
+    evidence: [packages.unattended_detail]
+    remediation:
+      summary: Cài và bật unattended-upgrades.
+      commands: |
+        sudo apt-get install -y unattended-upgrades
+        sudo dpkg-reconfigure -f noninteractive unattended-upgrades
+      verify: cat /etc/apt/apt.conf.d/20auto-upgrades
+    references:
+      attack: [T1190]

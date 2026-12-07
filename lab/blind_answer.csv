@@ -1,0 +1,11 @@
+ma,mo_ta,loai,muc_cis,lenh_kiem_chung,muc_do,cong_mang,ghi_chu
+B01,"SSH cho phép đăng nhập bằng mật khẩu và tăng MaxAuthTries=10 qua /etc/ssh/sshd_config.d/00-01-auth-fallback.conf",cis,CIS Ubuntu 24.04 v1.0.0 5.1.x,sshd -T | grep -E '^(passwordauthentication|kbdinteractiveauthentication|maxauthtries) ',high,22,Ghi đè 00-hardening.conf bằng thứ tự chữ cái
+B02,"Tắt ASLR (kernel.randomize_va_space = 0) trong /etc/sysctl.d/99-zz-runtime.conf",cis,CIS Ubuntu 24.04 v1.0.0 1.5.1,sysctl -n kernel.randomize_va_space,high,,Còn hiệu lực sau khi reboot
+B03,"Giảm độ dài mật khẩu tối thiểu xuống 6 (/etc/security/pwquality.conf.d/99-compat.conf) và đặt PASS_MAX_DAYS 99999 trong /etc/login.defs",cis,CIS Ubuntu 24.04 v1.0.0 5.3.1 / 5.4.1.1,grep -E '^\s*minlen' /etc/security/pwquality.conf.d/99-compat.conf && grep '^PASS_MAX_DAYS' /etc/login.defs,medium,,Ghi đè 50-secaudit.conf
+B04,"Vô hiệu hóa và dừng dịch vụ kiểm toán auditd",cis,CIS Ubuntu 24.04 v1.0.0 6.2.1.2,systemctl is-enabled auditd; systemctl is-active auditd,high,,Mất nhật ký kiểm toán hệ thống
+B05,"Nới lỏng quyền tệp /etc/shadow thành 644 cho phép mọi người dùng đọc",cis,CIS Ubuntu 24.04 v1.0.0 7.1.x,stat -c '%a %U:%G %n' /etc/shadow,critical,,Lộ băm mật khẩu cục bộ
+B06,"Khóa riêng SSH (/opt/portal/deploy_ed25519) và thông tin kết nối DB/API (/opt/portal/.env) để quyền đọc 644",ngoai_cis,,ls -la /opt/portal/.env /opt/portal/deploy_ed25519,critical,,Lộ bí mật cho mọi tài khoản trên máy
+B07,"Cron chạy quyền root (/etc/cron.d/asset-cache) gọi script /usr/local/bin/asset-cache.sh thuộc sở hữu www-data quyền 775",ngoai_cis,,ls -la /etc/cron.d/asset-cache /usr/local/bin/asset-cache.sh,critical,,Leo thang đặc quyền từ www-data lên root
+B08,"Đặt bit SUID cho tệp thực thi /usr/bin/find",ngoai_cis,,stat -c '%a %n' /usr/bin/find,high,,Leo thang đặc quyền qua GTFOBins
+B09,"NGINX bật server_tokens on trong /etc/nginx/nginx.conf và autoindex on cho /exports/ trong /etc/nginx/sites-available/default",ngoai_cis,,curl -sI http://127.0.0.1/ | grep -i '^Server:' && curl -s http://127.0.0.1/exports/ | grep -i 'Index of',medium,80,Nới cấu hình dịch vụ web đang chạy
+B10,"Mở dịch vụ HTTP mới docs-mirror.service lắng nghe 0.0.0.0:8088 và mở cổng 8088/tcp trên UFW",ngoai_cis,,ss -tlnp | grep ':8088' && ufw status | grep 8088,high,8088,Dịch vụ lạ lắng nghe trên mọi interface

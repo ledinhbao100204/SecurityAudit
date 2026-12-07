@@ -1,0 +1,103 @@
+# Ánh xạ rule -> yêu cầu tuân thủ. AI agent dùng file này để liên kết mỗi phát hiện với yêu cầu
+# tuân thủ cụ thể. Bộ kiểm chứng chỉ chấp nhận mã có trong `controls`, nên agent không bịa được
+# điều khoản.
+#
+# TRẠNG THÁI: BẢN NHÁP v0.1 (21/11/2026), nhóm tự lập theo tên điều khoản. Cần Lê Đình Bảo đối
+# chiếu văn bản gốc (ISO/IEC 27001:2022 Phụ lục A, PCI DSS v4.0.1) và bổ sung số hiệu mục CIS
+# Benchmark. Hiện CIS chỉ có tên khuyến nghị, ghi ở `references.cis` của từng rule.
+version: "0.1-draft"
+frameworks:
+  ISO27001: {name: "ISO/IEC 27001:2022 - Phụ lục A"}
+  PCIDSS: {name: "PCI DSS v4.0.1"}
+
+controls:
+  # ISO/IEC 27001:2022 Phụ lục A
+  "ISO27001:A.5.15": Kiểm soát truy cập (Access control)
+  "ISO27001:A.5.17": Thông tin xác thực (Authentication information)
+  "ISO27001:A.5.18": Quyền truy cập (Access rights)
+  "ISO27001:A.8.2": Quyền truy cập đặc quyền (Privileged access rights)
+  "ISO27001:A.8.3": Hạn chế truy cập thông tin (Information access restriction)
+  "ISO27001:A.8.5": Xác thực an toàn (Secure authentication)
+  "ISO27001:A.8.8": Quản lý lỗ hổng kỹ thuật (Management of technical vulnerabilities)
+  "ISO27001:A.8.9": Quản lý cấu hình (Configuration management)
+  "ISO27001:A.8.15": Ghi log (Logging)
+  "ISO27001:A.8.16": Giám sát hoạt động (Monitoring activities)
+  "ISO27001:A.8.20": An ninh mạng (Networks security)
+  "ISO27001:A.8.21": An ninh dịch vụ mạng (Security of network services)
+  "ISO27001:A.8.22": Phân tách mạng (Segregation of networks)
+  "ISO27001:A.8.24": Sử dụng mật mã (Use of cryptography)
+  # PCI DSS v4.0.1
+  "ISO27001:A.8.7": Bảo vệ chống mã độc (Protection against malware)
+  "PCIDSS:1.2.1": Chuẩn cấu hình cho bộ quy tắc của thiết bị kiểm soát an ninh mạng (NSC)
+  "PCIDSS:1.3.1": Hạn chế lưu lượng vào vùng dữ liệu chủ thẻ (CDE)
+  "PCIDSS:1.4.1": Có NSC giữa mạng tin cậy và mạng không tin cậy
+  "PCIDSS:1.5.1": Kiểm soát an ninh trên thiết bị đầu cuối kết nối cả mạng không tin cậy và CDE
+  "PCIDSS:2.2.1": Xây dựng và áp dụng chuẩn cấu hình cho mọi thành phần hệ thống
+  "PCIDSS:2.2.4": Chỉ bật dịch vụ, giao thức, tiến trình, chức năng cần thiết
+  "PCIDSS:2.2.5": Dịch vụ/giao thức không an toàn phải có lý do và được bảo vệ bổ sung
+  "PCIDSS:2.2.6": Tham số bảo mật hệ thống được cấu hình để chống lạm dụng
+  "PCIDSS:2.2.7": Mọi truy cập quản trị không qua console đều được mã hoá mạnh
+  "PCIDSS:5.2.1": Triển khai giải pháp chống mã độc trên mọi thành phần hệ thống
+  "PCIDSS:5.3.1": Giải pháp chống mã độc luôn hoạt động và được cập nhật
+  "PCIDSS:6.3.3": Cài bản vá bảo mật kịp thời (bản vá nghiêm trọng trong vòng một tháng)
+  "PCIDSS:7.2.1": Xác định mô hình kiểm soát truy cập
+  "PCIDSS:7.2.2": Cấp quyền theo vai trò và đặc quyền tối thiểu
+  "PCIDSS:8.2.1": Mỗi người dùng có định danh riêng trước khi truy cập
+  "PCIDSS:8.2.6": Tài khoản không hoạt động quá 90 ngày bị xoá hoặc vô hiệu hoá
+  "PCIDSS:8.3.1": Mọi truy cập đều được xác thực bằng ít nhất một yếu tố
+  "PCIDSS:8.3.2": Yếu tố xác thực được bảo vệ bằng mật mã mạnh khi truyền và lưu
+  "PCIDSS:8.3.4": Giới hạn số lần xác thực sai
+  "PCIDSS:8.3.6": Mật khẩu đủ độ dài và độ phức tạp tối thiểu
+  "PCIDSS:8.3.9": Mật khẩu là yếu tố duy nhất thì phải đổi định kỳ (≤ 90 ngày) hoặc phân tích động
+  "PCIDSS:8.4.2": Xác thực đa yếu tố cho mọi truy cập vào CDE không qua console
+  "PCIDSS:10.2.1": Bật và duy trì log kiểm toán trên mọi thành phần hệ thống
+  "PCIDSS:10.5.1": Lưu log kiểm toán ít nhất 12 tháng
+  "PCIDSS:11.3.1": Quét lỗ hổng nội bộ định kỳ
+  "PCIDSS:12.3.4": Rà soát định kỳ phần cứng và phần mềm đang dùng (gồm cả hết vòng đời hỗ trợ)
+
+# Ánh xạ gợi ý cho từng rule. Agent có thể chọn thêm mã khác trong `controls` nếu ngữ cảnh đòi hỏi,
+# ví dụ yêu cầu MFA (8.4.2) cho bastion.
+map:
+  ACC-001: ["ISO27001:A.5.18", "PCIDSS:8.2.6"]
+  ACC-002: ["ISO27001:A.8.2", "PCIDSS:8.2.1", "PCIDSS:7.2.2"]
+  ACC-003: ["ISO27001:A.8.5", "ISO27001:A.5.17", "PCIDSS:8.3.1"]
+  PRIV-001: ["ISO27001:A.8.2", "PCIDSS:7.2.2"]
+  PWD-001: ["ISO27001:A.5.17", "PCIDSS:8.3.6"]
+  PWD-002: ["ISO27001:A.5.17", "PCIDSS:8.3.9"]
+  PWD-003: ["ISO27001:A.5.17", "ISO27001:A.8.24", "PCIDSS:8.3.2"]
+  WEB-001: ["ISO27001:A.8.9", "PCIDSS:2.2.6"]
+  DB-001: ["ISO27001:A.8.5", "ISO27001:A.8.3", "PCIDSS:8.3.1", "PCIDSS:7.2.2"]
+  DB-002: ["ISO27001:A.8.20", "ISO27001:A.8.3", "PCIDSS:1.3.1", "PCIDSS:7.2.1"]
+  DB-003: ["ISO27001:A.5.17", "ISO27001:A.8.24", "PCIDSS:8.3.2"]
+  FW-001: ["ISO27001:A.8.20", "PCIDSS:1.2.1", "PCIDSS:1.4.1"]
+  NET-001: ["ISO27001:A.8.20", "ISO27001:A.8.22", "PCIDSS:1.3.1", "PCIDSS:2.2.4"]
+  NET-002: ["ISO27001:A.8.21", "ISO27001:A.8.9", "PCIDSS:2.2.4"]
+  SVC-001: ["ISO27001:A.8.21", "ISO27001:A.8.24", "PCIDSS:2.2.5", "PCIDSS:2.2.7"]
+  SSH-001: ["ISO27001:A.8.2", "ISO27001:A.8.5", "PCIDSS:8.2.1", "PCIDSS:7.2.2"]
+  SSH-002: ["ISO27001:A.8.5", "PCIDSS:8.3.1"]
+  SSH-003: ["ISO27001:A.8.5", "PCIDSS:8.3.1"]
+  SSH-004: ["ISO27001:A.8.5", "PCIDSS:8.3.4"]
+  SSH-005: ["ISO27001:A.8.9", "PCIDSS:2.2.4"]
+  SSH-006: ["ISO27001:A.8.5", "PCIDSS:2.2.6"]
+  SSH-007: ["ISO27001:A.8.24", "PCIDSS:2.2.7"]
+  OS-001: ["ISO27001:A.8.8", "PCIDSS:6.3.3", "PCIDSS:12.3.4"]
+  OS-002: ["ISO27001:A.8.9", "PCIDSS:2.2.6"]
+  OS-003: ["ISO27001:A.8.20", "PCIDSS:2.2.6"]
+  FS-001: ["ISO27001:A.8.3", "ISO27001:A.5.17", "PCIDSS:2.2.6"]
+  FS-002: ["ISO27001:A.8.9", "PCIDSS:2.2.6"]
+  LOG-001: ["ISO27001:A.8.15", "ISO27001:A.8.16", "PCIDSS:10.2.1"]
+  LOG-002: ["ISO27001:A.8.15", "PCIDSS:10.5.1"]
+  PKG-001: ["ISO27001:A.8.8", "PCIDSS:6.3.3"]
+  PKG-002: ["ISO27001:A.8.8", "PCIDSS:6.3.3"]
+  # Windows (rules/windows)
+  WIN-001: ["ISO27001:A.8.9", "ISO27001:A.8.21", "PCIDSS:2.2.4", "PCIDSS:2.2.5"]
+  WIN-002: ["ISO27001:A.8.21", "ISO27001:A.8.24", "PCIDSS:2.2.6"]
+  WIN-003: ["ISO27001:A.8.5", "PCIDSS:8.3.1", "PCIDSS:2.2.7"]
+  WIN-004: ["ISO27001:A.8.20", "PCIDSS:1.2.1", "PCIDSS:1.5.1"]
+  WIN-005: ["ISO27001:A.8.2", "ISO27001:A.5.18", "PCIDSS:7.2.2"]
+  WIN-006: ["ISO27001:A.5.17", "PCIDSS:8.3.6"]
+  WIN-007: ["ISO27001:A.8.5", "PCIDSS:8.3.4"]
+  WIN-008: ["ISO27001:A.8.8", "PCIDSS:6.3.3"]
+  WIN-009: ["ISO27001:A.8.7", "PCIDSS:5.2.1", "PCIDSS:5.3.1"]
+  WIN-010: ["ISO27001:A.8.2", "PCIDSS:7.2.2"]
+  WIN-011: ["ISO27001:A.5.18", "PCIDSS:8.2.1"]

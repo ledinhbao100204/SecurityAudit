@@ -1,0 +1,98 @@
+rules:
+  - id: FW-001
+    title: Firewall trên máy chủ được bật và mặc định chặn chiều vào
+    category: firewall
+    severity: medium
+    likelihood: 2
+    impact: 2
+    description: Máy chủ không có firewall host nào chặn mặc định lưu lượng đi vào.
+    rationale: >
+      Không có firewall host, mọi dịch vụ đang lắng nghe (kể cả dịch vụ cài nhầm, cổng debug)
+      đều lộ ra mạng. Firewall host là lớp phòng thủ cuối cùng khi firewall mạng hoặc ACL bị cấu hình sai.
+    check: {fact: firewall.active, op: is_true}
+    evidence: [firewall.detail, ufw.status, ufw.default_incoming]
+    remediation:
+      summary: Bật ufw với chính sách mặc định chặn chiều vào, chỉ mở các cổng cần thiết.
+      commands: |
+        sudo apt-get install -y ufw
+        sudo ufw default deny incoming
+        sudo ufw default allow outgoing
+        sudo ufw allow 22/tcp
+        # Mở thêm theo vai trò, ví dụ web server:  sudo ufw allow 80,443/tcp
+        sudo ufw --force enable
+      verify: sudo ufw status verbose
+      caution: Luôn mở cổng SSH trước khi bật ufw để không tự khoá mình ở ngoài.
+    references:
+      cis: Ensure ufw service is enabled / Ensure ufw default deny firewall policy
+      attack: [T1046, T1210]
+
+  - id: NET-001
+    title: Dịch vụ cơ sở dữ liệu không lắng nghe trên mọi interface
+    category: network_exposure
+    severity: high
+    likelihood: 2
+    impact: 3
+    description: Một dịch vụ CSDL (PostgreSQL, MySQL, Redis, MongoDB…) đang lắng nghe trên 0.0.0.0 hoặc [::].
+    rationale: >
+      CSDL lắng nghe mọi interface có thể bị truy cập từ bất kỳ mạng nào máy chủ kết nối tới.
+      Nên chỉ gắn vào localhost và đúng interface mà ứng dụng cần (ở lab là IP của chính máy CSDL).
+    applies_to:
+      requires: [network.db_listening]
+    check: {fact: network.db_ports_on_all_interfaces, op: empty}
+    evidence: [postgres.listen_addresses]
+    remediation:
+      summary: Giới hạn địa chỉ lắng nghe về localhost và IP nội bộ cần thiết.
+      commands: |
+        # PostgreSQL: thay <IP_MAY> bằng IP của máy CSDL (ở lab: 10.10.10.31)
+        sudo sed -i "s/^#\?listen_addresses.*/listen_addresses = 'localhost,<IP_MAY>'/" /etc/postgresql/16/main/postgresql.conf
+        sudo systemctl restart postgresql
+      verify: sudo ss -tlnp | grep 5432
+    references:
+      cis: Ensure database listens only on required interfaces
+      attack: [T1046, T1210]
+
+  - id: NET-002
+    title: Chỉ các cổng đã khai báo trong inventory được lộ ra mạng
+    category: network_exposure
+    severity: medium
+    likelihood: 2
+    impact: 2
+    description: Quét từ auditor phát hiện cổng TCP mở không có trong danh sách dịch vụ của tài sản.
+    rationale: >
+      Cổng mở ngoài dự kiến là dấu hiệu dịch vụ thừa, cấu hình sai hoặc phần mềm lạ.
+      Đối chiếu với inventory biến danh sách dịch vụ thành một hợp đồng có thể kiểm chứng.
+    applies_to:
+      requires: [exposure.scanned]
+    check: {fact: exposure.unexpected_tcp_ports, op: empty}
+    evidence: [exposure.open_tcp_ports, exposure.declared_tcp_ports]
+    remediation:
+      summary: Tắt dịch vụ không cần thiết hoặc chặn bằng firewall; nếu dịch vụ hợp lệ thì cập nhật inventory.
+      commands: |
+        sudo ss -tlnp                      # tìm tiến trình đang giữ cổng
+        sudo systemctl disable --now <dịch_vụ>
+        # hoặc chặn: sudo ufw deny <cổng>/tcp
+      verify: Chạy lại secaudit, mục NET-002 phải đạt.
+    references:
+      cis: Ensure only approved services are listening on a network interface
+      attack: [T1046]
+
+  - id: SVC-001
+    title: Không chạy dịch vụ truyền rõ (telnet, FTP, rsh, tftp…)
+    category: services
+    severity: high
+    likelihood: 3
+    impact: 3
+    description: Có dịch vụ truyền thông tin đăng nhập ở dạng rõ hoặc không xác thực.
+    rationale: >
+      Telnet, FTP, rsh gửi tên đăng nhập và mật khẩu không mã hoá; ai nghe lén được đường truyền
+      đều lấy được thông tin đăng nhập. tftp không có xác thực.
+    check: {fact: services.insecure_present, op: empty}
+    remediation:
+      summary: Gỡ bỏ các gói dịch vụ truyền rõ, dùng SSH/SFTP thay thế.
+      commands: |
+        sudo apt-get purge -y telnetd inetutils-telnetd rsh-server rsh-redone-server tftpd tftpd-hpa atftpd nis talkd
+        sudo systemctl disable --now inetd 2>/dev/null || true
+      verify: sudo ss -tlnp | grep -E ':(21|23|69|512|513|514)\b' || echo "Không còn dịch vụ truyền rõ"
+    references:
+      cis: Ensure telnet server services are not in use / Ensure ftp server services are not in use
+      attack: [T1040, T1110]

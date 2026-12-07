@@ -1,0 +1,161 @@
+rules:
+  - id: SSH-001
+    title: SSH không cho phép root đăng nhập trực tiếp
+    category: remote_access
+    severity: high
+    likelihood: 2
+    impact: 3
+    description: Máy chủ SSH cho phép tài khoản root đăng nhập trực tiếp.
+    rationale: >
+      Root là tài khoản có tên cố định mà kẻ tấn công nào cũng biết, nên dò mật khẩu
+      chỉ cần đoán một nửa thông tin. Đăng nhập trực tiếp bằng root còn xoá dấu vết
+      trách nhiệm: log chỉ ghi "root" thay vì người quản trị cụ thể.
+    applies_to:
+      requires: [sshd.present]
+    check: {fact: sshd.permitrootlogin, op: eq, value: "no"}
+    evidence: [sshd.source]
+    remediation:
+      summary: Đặt PermitRootLogin no; quản trị viên đăng nhập bằng tài khoản riêng rồi dùng sudo.
+      commands: |
+        echo 'PermitRootLogin no' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+        sudo sshd -t && sudo systemctl reload ssh
+      verify: sudo sshd -T | grep -i '^permitrootlogin'
+      caution: Kiểm tra trước rằng đã có tài khoản thường có quyền sudo đăng nhập được bằng SSH key.
+    references:
+      cis: Ensure sshd PermitRootLogin is disabled
+      attack: [T1110.001, T1078.003, T1021.004]
+
+  - id: SSH-002
+    title: SSH chỉ cho phép xác thực bằng khoá (tắt mật khẩu)
+    category: remote_access
+    severity: medium
+    likelihood: 2
+    impact: 3
+    description: SSH còn chấp nhận đăng nhập bằng mật khẩu (PasswordAuthentication hoặc KbdInteractiveAuthentication).
+    rationale: >
+      Xác thực bằng mật khẩu qua mạng mở đường cho dò mật khẩu (brute force) và
+      password spraying. SSH key không thể đoán và không bị lộ qua phishing thông thường.
+    applies_to:
+      requires: [sshd.present]
+    check:
+      all:
+        - {fact: sshd.passwordauthentication, op: eq, value: "no"}
+        - {fact: sshd.kbdinteractiveauthentication, op: eq, value: "no"}
+    evidence: [sshd.usepam, sshd.source]
+    remediation:
+      summary: Tắt cả PasswordAuthentication và KbdInteractiveAuthentication.
+      commands: |
+        printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+        sudo sshd -t && sudo systemctl reload ssh
+      verify: sudo sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication)'
+      caution: >
+        File 50-cloud-init.conf trên ảnh cloud thường bật PasswordAuthentication yes; file 00-hardening.conf
+        được đọc trước nên sẽ thắng. Đảm bảo mọi quản trị viên đã có SSH key.
+    references:
+      cis: Ensure sshd PasswordAuthentication is disabled
+      attack: [T1110.001, T1110.003, T1021.004]
+
+  - id: SSH-003
+    title: SSH không cho phép mật khẩu rỗng
+    category: remote_access
+    severity: critical
+    likelihood: 2
+    impact: 4
+    description: SSH cho phép đăng nhập vào tài khoản không đặt mật khẩu.
+    rationale: Bất kỳ tài khoản nào có mật khẩu rỗng sẽ trở thành cửa vào không cần xác thực.
+    applies_to:
+      requires: [sshd.present]
+    check: {fact: sshd.permitemptypasswords, op: eq, value: "no"}
+    remediation:
+      summary: Đặt PermitEmptyPasswords no.
+      commands: |
+        echo 'PermitEmptyPasswords no' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+        sudo sshd -t && sudo systemctl reload ssh
+      verify: sudo sshd -T | grep -i '^permitemptypasswords'
+    references:
+      cis: Ensure sshd PermitEmptyPasswords is disabled
+      attack: [T1078.003]
+
+  - id: SSH-004
+    title: SSH giới hạn số lần thử xác thực (MaxAuthTries ≤ 4)
+    category: remote_access
+    severity: low
+    likelihood: 1
+    impact: 2
+    description: Số lần thử xác thực cho mỗi kết nối SSH vượt quá 4.
+    rationale: Giới hạn thấp làm chậm dò mật khẩu và khiến các lần thử sai xuất hiện rõ hơn trong log.
+    applies_to:
+      requires: [sshd.present]
+    check: {fact: sshd.maxauthtries, op: lte, value: 4}
+    remediation:
+      summary: Đặt MaxAuthTries 4.
+      commands: |
+        echo 'MaxAuthTries 4' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+        sudo sshd -t && sudo systemctl reload ssh
+      verify: sudo sshd -T | grep -i '^maxauthtries'
+    references:
+      cis: Ensure sshd MaxAuthTries is configured
+      attack: [T1110.001]
+
+  - id: SSH-005
+    title: SSH tắt chuyển tiếp X11
+    category: remote_access
+    severity: low
+    likelihood: 1
+    impact: 1
+    description: X11Forwarding đang bật trên máy chủ.
+    rationale: Máy chủ không có giao diện đồ hoạ không cần X11; bật tính năng này mở rộng bề mặt tấn công vô ích.
+    applies_to:
+      requires: [sshd.present]
+    check: {fact: sshd.x11forwarding, op: eq, value: "no"}
+    remediation:
+      summary: Đặt X11Forwarding no (file sshd_config mặc định của Ubuntu đang để yes).
+      commands: |
+        echo 'X11Forwarding no' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+        sudo sshd -t && sudo systemctl reload ssh
+      verify: sudo sshd -T | grep -i '^x11forwarding'
+    references:
+      cis: Ensure sshd X11Forwarding is disabled
+
+  - id: SSH-006
+    title: SSH giới hạn thời gian chờ đăng nhập (LoginGraceTime ≤ 60s)
+    category: remote_access
+    severity: low
+    likelihood: 1
+    impact: 1
+    description: Kết nối chưa xác thực được giữ quá 60 giây.
+    rationale: Thời gian chờ dài cho phép kẻ tấn công giữ nhiều kết nối dở dang, làm cạn tài nguyên sshd.
+    applies_to:
+      requires: [sshd.present]
+    check: {fact: sshd.logingracetime, op: lte, value: 60}
+    remediation:
+      summary: Đặt LoginGraceTime 60.
+      commands: |
+        echo 'LoginGraceTime 60' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+        sudo sshd -t && sudo systemctl reload ssh
+      verify: sudo sshd -T | grep -i '^logingracetime'
+    references:
+      cis: Ensure sshd LoginGraceTime is configured
+      attack: [T1499]
+
+  - id: SSH-007
+    title: SSH không dùng thuật toán mã hoá yếu
+    category: remote_access
+    severity: medium
+    likelihood: 1
+    impact: 3
+    description: SSH còn bật cipher, MAC hoặc thuật toán trao đổi khoá đã lỗi thời (CBC, MD5, SHA-1, -96).
+    rationale: Thuật toán yếu có thể bị tấn công hạ cấp hoặc giải mã, làm mất tính bí mật của phiên quản trị.
+    applies_to:
+      requires: [sshd.present]
+    check: {fact: sshd.weak_algorithms, op: empty}
+    remediation:
+      summary: Chỉ khai báo các thuật toán hiện đại (mặc định của OpenSSH 9.x đã đạt).
+      commands: |
+        # Xoá các dòng Ciphers/MACs/KexAlgorithms tự thêm có thuật toán yếu, hoặc khai báo rõ:
+        echo 'Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+        sudo sshd -t && sudo systemctl reload ssh
+      verify: sudo sshd -T | grep -Ei '^(ciphers|macs|kexalgorithms)'
+    references:
+      cis: Ensure sshd Ciphers, MACs and KexAlgorithms are configured
+      attack: [T1557, T1040]

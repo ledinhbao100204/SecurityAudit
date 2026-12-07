@@ -1,0 +1,34 @@
+@@SECAUDIT-BEGIN meta@@
+{"helper_version":"w1.0.0","os_family":"windows","collected_at":"2026-11-25T04:06:16Z","epoch":1795579576,"euid":0,"user":"WORKGROUP\\vu"}
+@@SECAUDIT-END meta rc=0@@
+@@SECAUDIT-BEGIN win_os@@
+{"hostname":"WS-01","caption":"Microsoft Windows 10 Enterprise LTSC","version":"10.0.19044","build":"19044","ubr":7725,"display":"21H2","edition":"EnterpriseS","install_date":"2026-11-16T09:07:24Z","last_boot":"2026-11-20T14:50:48Z"}
+@@SECAUDIT-END win_os rc=0@@
+@@SECAUDIT-BEGIN win_smb@@
+{"smb1_server":true,"smb1_feature":"Enabled","server_require_signing":false,"server_enable_signing":false,"server_encrypt_data":false,"client_require_signing":false,"lanmanserver_status":"Running"}
+@@SECAUDIT-END win_smb rc=0@@
+@@SECAUDIT-BEGIN win_rdp@@
+{"deny_connections":0,"user_authentication":0,"security_layer":2,"port":3389,"policy_deny_connections":null,"policy_user_auth":null,"termservice_status":"Running"}
+@@SECAUDIT-END win_rdp rc=0@@
+@@SECAUDIT-BEGIN win_firewall@@
+{"profiles":[{"name":"Domain","enabled":true,"inbound":"NotConfigured","outbound":"NotConfigured"},{"name":"Private","enabled":true,"inbound":"NotConfigured","outbound":"NotConfigured"},{"name":"Public","enabled":false,"inbound":"NotConfigured","outbound":"NotConfigured"}],"active":[{"interface":"Ethernet0","category":"Public"}]}
+@@SECAUDIT-END win_firewall rc=0@@
+@@SECAUDIT-BEGIN win_accounts@@
+{"users":[{"name":"Administrator","sid":"S-1-5-21-3930202383-2411069193-865257759-500","enabled":false,"password_required":true,"password_last_set":null,"last_logon":null,"description":"Built-in account for administering the computer/domain"},{"name":"DefaultAccount","sid":"S-1-5-21-3930202383-2411069193-865257759-503","enabled":false,"password_required":false,"password_last_set":null,"last_logon":null,"description":"A user account managed by the system."},{"name":"Guest","sid":"S-1-5-21-3930202383-2411069193-865257759-501","enabled":false,"password_required":false,"password_last_set":null,"last_logon":null,"description":"Built-in account for guest access to the computer/domain"},{"name":"helpdesk","sid":"S-1-5-21-3930202383-2411069193-865257759-1003","enabled":true,"password_required":true,"password_last_set":"2026-11-20T14:18:18Z","last_logon":null,"description":"Tai khoan ho tro (lab)"},{"name":"sshd","sid":"S-1-5-21-3930202383-2411069193-865257759-1002","enabled":true,"password_required":true,"password_last_set":"2026-11-16T09:37:09Z","last_logon":null,"description":""},{"name":"vu","sid":"S-1-5-21-3930202383-2411069193-865257759-1001","enabled":true,"password_required":false,"password_last_set":"2026-11-16T09:12:15Z","last_logon":"2026-11-25T04:06:15Z","description":""},{"name":"WDAGUtilityAccount","sid":"S-1-5-21-3930202383-2411069193-865257759-504","enabled":false,"password_required":true,"password_last_set":"2026-11-17T00:06:40Z","last_logon":null,"description":"A user account managed and used by the system for Windows Defender Application Guard scenarios."}],"admin_group":"Administrators","admins":[{"name":"WS-01\\Administrator","sid":"S-1-5-21-3930202383-2411069193-865257759-500","source":"Local","class":"User"},{"name":"WS-01\\helpdesk","sid":"S-1-5-21-3930202383-2411069193-865257759-1003","source":"Local","class":"User"},{"name":"WS-01\\vu","sid":"S-1-5-21-3930202383-2411069193-865257759-1001","source":"Local","class":"User"}]}
+@@SECAUDIT-END win_accounts rc=0@@
+@@SECAUDIT-BEGIN win_secpol@@
+{"MinimumPasswordAge":"0","MaximumPasswordAge":"42","MinimumPasswordLength":"0","PasswordComplexity":"0","PasswordHistorySize":"0","LockoutBadCount":"0","RequireLogonToChangePassword":"0","ForceLogoffWhenHourExpire":"0","NewAdministratorName":"Administrator","NewGuestName":"Guest","ClearTextPassword":"0","LSAAnonymousNameLookup":"0","EnableAdminAccount":"0","EnableGuestAccount":"0"}
+@@SECAUDIT-END win_secpol rc=0@@
+@@SECAUDIT-BEGIN win_update@@
+{"no_auto_update":1,"au_options":null,"wuauserv_start":"Manual","wuauserv_status":"Running","hotfix_count":7,"last_hotfix":"KB5011048","last_hotfix_date":"2026-11-19T17:00:00Z"}
+@@SECAUDIT-END win_update rc=0@@
+@@SECAUDIT-BEGIN win_defender@@
+{"service_enabled":true,"antivirus_enabled":true,"realtime":true,"signature_age":0,"tamper_protected":true}
+@@SECAUDIT-END win_defender rc=0@@
+@@SECAUDIT-BEGIN win_uac@@
+{"enable_lua":1,"consent_prompt_admin":0,"local_account_token_filter":null}
+@@SECAUDIT-END win_uac rc=0@@
+@@SECAUDIT-BEGIN win_listen@@
+[{"address":"0.0.0.0","port":22,"process":"sshd"},{"address":"::","port":135,"process":"svchost"},{"address":"10.10.10.51","port":139,"process":"System"},{"address":"::","port":445,"process":"System"},{"address":"::","port":3389,"process":"svchost"},{"address":"0.0.0.0","port":5040,"process":"svchost"},{"address":"::","port":7680,"process":"svchost"},{"address":"0.0.0.0","port":49664,"process":"lsass"},{"address":"0.0.0.0","port":49665,"process":"wininit"},{"address":"0.0.0.0","port":49666,"process":"svchost"},{"address":"0.0.0.0","port":49667,"process":"svchost"},{"address":"::","port":49668,"process":"svchost"},{"address":"0.0.0.0","port":49669,"process":"spoolsv"},{"address":"::","port":49670,"process":"services"},{"address":"::","port":49671,"process":"svchost"}]
+@@SECAUDIT-END win_listen rc=0@@
+@@SECAUDIT-DONE@@

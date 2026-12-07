@@ -1,0 +1,24 @@
+# Chuỗi tấn công dùng cho thí nghiệm "ưu tiên khắc phục" (lab/scripts/eval_priority.py), soạn 04/12/2026.
+# CH-01, CH-02 lấy từ lab/expected_chains.yaml (đáp án chuyên gia); CH-03 là chuỗi kịch bản 3 (docs/RESULTS.md, việc #18).
+# Mỗi bước liệt kê các trường hợp đáp án (GT) mà kẻ tấn công cần ĐỒNG THỜI ở bước đó: sửa bất kỳ một trường hợp nào
+# trong bước thì bước đó bị chặn, và chặn được một bước là cắt cả chuỗi. Trường hợp chỉ làm khó phát hiện
+# (vd. GT-13 auditd) không nằm trong bước nào vì sửa nó không ngăn được tấn công.
+chains:
+  - id: CH-01
+    name: Internet -> SSH root trên web-01 -> PostgreSQL trust trên db-01
+    steps:
+      - [GT-01, GT-02]     # root được đăng nhập + đăng nhập bằng mật khẩu: dò mật khẩu root
+      - [GT-06]            # PostgreSQL lắng nghe mọi interface (tới được từ web-01 qua F2)
+      - [GT-07]            # pg_hba trust: vào CSDL không cần mật khẩu
+  - id: CH-02
+    name: Tài khoản cũ trên bastion -> sudo NOPASSWD -> kiểm soát toàn hệ thống
+    steps:
+      - [GT-12]            # olddev chưa bị khoá
+      - [GT-11]            # sudo NOPASSWD ALL
+  - id: CH-03
+    name: Máy nhân viên ws-01 -> bastion jump-01 (luồng F7) -> CSDL db-01
+    steps:
+      - [GT-25]            # helpdesk thuộc Administrators, mật khẩu yếu
+      - [GT-12]            # olddev chưa bị khoá trên jump-01
+      - [GT-11]            # sudo NOPASSWD ALL
+      - [GT-07]            # pg_hba trust

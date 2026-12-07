@@ -1,0 +1,48 @@
+# Cấu hình secaudit (chạy trên auditor-01)
+ssh:
+  user: secaudit
+  identity_file: ~/.ssh/secaudit_ed25519
+  known_hosts: ~/.config/secaudit/known_hosts
+  port: 22
+  connect_timeout: 10
+  # "yes": chỉ kết nối máy đã có host key trong known_hosts (an toàn, mặc định)
+  # Lần đầu đăng ký máy mới: chạy với cờ --accept-new-hostkeys thay vì sửa ở đây
+  strict_host_key_checking: "yes"
+
+collection:
+  max_workers: 4
+  command_timeout: 420   # Lynis chạy trên máy đích mất 1-3 phút
+  expected_helper_version: "1.2.0"
+  expected_win_helper_version: "w1.0.0"   # collect.ps1 (Windows)
+
+scan:
+  enabled: true
+  timeout: 1.0
+  # Để trống "ports" sẽ dùng danh sách mặc định (~40 cổng dịch vụ phổ biến)
+
+policy:
+  dormant_account_days: 90
+  supported_os:
+    ubuntu: ["22.04", "24.04", "26.04"]
+    debian: ["12", "13"]
+  apt_lists_max_age_days: 7
+  # Thành viên nhóm Administrators được phê duyệt trên máy Windows (RID 500 luôn được bỏ qua).
+  # "vu": tài khoản quản trị của người dựng lab.
+  windows_approved_admins: [Administrator, secaudit, vu]
+
+runs_dir: runs
+
+# Dịch vụ nền: bot Telegram + nhận cảnh báo Wazuh (chạy bằng: secaudit bot). Token, mật khẩu, khoá bí mật
+# KHÔNG ghi ở đây mà nằm trong các file quyền 600 dưới ~/.config/secaudit/.
+bot:
+  owner_chat_id: 0   # điền chat id Telegram của bạn
+  daily_budget_usd: 15
+  default_model: claude-sonnet-5-5
+  openvas_xml: /home/b22dcat316/openvas-scan-20261125.xml
+  wazuh_api: https://10.10.10.50:55000
+  web_bind: "10.10.10.10:8080"          # giao diện web (chung tiến trình bot)
+  hook_bind: 10.10.10.10:8787
+  hook_allow_from: ["10.10.10.50"]
+  alert_min_level: 10
+  alert_cooldown_min: 15
+  alert_model: claude-sonnet-5-5

@@ -1,0 +1,52 @@
+# Các check trong chính sách CIS Ubuntu 24.04 của Wazuh SCA đã biết là có thể báo sai.
+# Nguồn: phân tích của Lê Đình Bảo ở giai đoạn 1 (máy đã gia cố, Wazuh 4.14): 15/38 check còn lỗi đến từ chính
+# sách tự mâu thuẫn (13) hoặc luật viết ngược logic (2).
+#
+# Agent KHÔNG được bỏ qua các check này một cách máy móc: secaudit chỉ gắn ghi chú known_issue vào check khớp, agent
+# phải đối chiếu với giá trị cấu hình thực tế (get_finding, dữ kiện của collector) rồi mới kết luận. Đây là điểm khác
+# với giai đoạn 1, nơi ngoại lệ loại hẳn check khỏi tập đánh giá.
+#
+# Khớp theo check_id (mã số check của Wazuh) hoặc cis (số hiệu mục CIS trong trường compliance) hoặc
+# title_contains (chuỗi con của tiêu đề, không phân biệt hoa thường). Mã check có thể đổi giữa các bản Wazuh:
+# BẢO RÀ LẠI sau khi có dữ liệu SCA thật của lab VMware.
+version: "0.1-draft"
+issues:
+  - match: {check_id: 35581}
+    kind: rule_inverted
+    note: Luật viết ngược - báo lỗi khi MTA chỉ nghe 127.0.0.1/::1 và báo đạt khi nghe 0.0.0.0. Đối chiếu cổng 25 thực tế.
+  - match: {check_id: 35755}
+    kind: rule_inverted
+    note: Luật coi quyền 750/755 của công cụ audit là lỗi, trái với khuyến nghị CIS. Đối chiếu quyền tệp thực tế.
+  - match: {cis: "4.2.7"}
+    kind: policy_conflict
+    note: Có thể báo FAIL dù UFW đang bật với default deny (chính sách kiểm tra cả UFW, nftables, iptables cùng lúc). Đối chiếu dữ kiện ufw của collector (rule FW-001).
+  - match: {title_contains: "nftables"}
+    kind: policy_conflict
+    note: CIS yêu cầu chọn MỘT công cụ tường lửa; khi máy dùng UFW thì nhóm check nftables báo FAIL theo thiết kế, không phải lỗi thật.
+  - match: {title_contains: "iptables"}
+    kind: policy_conflict
+    note: CIS yêu cầu chọn MỘT công cụ tường lửa; khi máy dùng UFW thì nhóm check iptables báo FAIL theo thiết kế, không phải lỗi thật.
+  - match: {title_contains: "chrony"}
+    kind: policy_conflict
+    note: Báo FAIL khi máy dùng systemd-timesyncd thay cho chrony; CIS chỉ yêu cầu một dịch vụ đồng bộ thời gian.
+  - match: {title_contains: "pam_pwhistory"}
+    kind: policy_conflict
+    note: Chính sách đòi pam_pwhistory vừa 'required' vừa 'requisite'; không thể đạt cả hai.
+
+  # ---- CIS Microsoft Windows 10 Enterprise (Wazuh 4.14) -------------------------------------------------
+  # Bộ CIS Windows của Wazuh đọc khóa Group Policy (HKLM\SOFTWARE\Policies\...). Trên máy không áp GPO, cấu hình
+  # đặt trực tiếp (PowerShell, registry ngoài nhánh Policies) không được nhìn thấy, nên check có thể PASS dù trạng
+  # thái hiệu lực vẫn sai. Kiểm chứng trên ws-01 ngày 25/11/2026 (lab/ws01_wazuh_map.yaml).
+  # Đối chiếu facts win.* do collect.ps1 thu thập (rule WIN-xxx), đó là trạng thái hiệu lực.
+  - match: {title_contains: "Configure SMB v1 server"}
+    kind: gpo_only
+    note: Chỉ đọc khóa GPO; có thể PASS dù SMBv1 vẫn bật. Đối chiếu win.smb.smb1_enabled (rule WIN-001).
+  - match: {title_contains: "Network Level Authentication"}
+    kind: gpo_only
+    note: Chỉ đọc khóa GPO Terminal Services; có thể PASS dù RDP-Tcp\UserAuthentication=0. Đối chiếu win.rdp.nla_missing (rule WIN-003).
+  - match: {title_contains: "Firewall state"}
+    kind: gpo_only
+    note: Chỉ đọc khóa GPO WindowsFirewall; có thể PASS dù profile đang tắt. Đối chiếu win.firewall.disabled_profiles (rule WIN-004).
+  - match: {title_contains: "Inbound connections' is set to 'Block"}
+    kind: gpo_only
+    note: Chỉ đọc khóa GPO WindowsFirewall; không phản ánh profile đang tắt. Đối chiếu win.firewall (rule WIN-004).

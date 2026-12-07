@@ -1,0 +1,14 @@
+[Unit]
+Description=secaudit bot (Telegram + nhận cảnh báo Wazuh)
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/secaudit
+ExecStart=%h/secaudit/.venv/bin/secaudit bot
+Restart=on-failure
+RestartSec=15
+StandardOutput=append:%h/secaudit/runs/_service/bot.log
+StandardError=append:%h/secaudit/runs/_service/bot.log
+
+[Install]
+WantedBy=default.target

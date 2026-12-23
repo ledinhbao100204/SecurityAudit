@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ sm.label }}{% endblock %}{% block h1 %}Lần quét {{ sm.label }} <span class="small muted mono">{{ sm.name }}</span>{% endblock %}
+{% block desc %}Kết quả một lần thu thập: điểm theo máy, các lần AI agent phân tích lần quét này, sơ đồ mạng và chuỗi tấn công. Bấm tên máy để xem từng lỗi.{% endblock %}
+{% block content %}
+<div class="grid g4">
+  <div class="card kpi"><div class="l">Điểm tuân thủ</div><div class="v">{{ "%.1f"|format(sm.score) if sm.score is not none else "—" }}<span class="small muted">/100</span></div>
+    <div class="s">{% if sm.cis_l1 is not none %}CIS Level 1 đạt {{ sm.cis_l1 }}%{% endif %}{% if sm.base_avg is not none %} · so với chuẩn {{ sm.base_avg }}{% endif %}</div></div>
+  <div class="card kpi"><div class="l">Lỗi mức cao trở lên</div><div class="v">{{ sm.high_plus if sm.high_plus is not none else "—" }}</div>
+    <div class="s">{% if sm.all_bands %}{{ m.bands(sm.all_bands) }}{% endif %}</div></div>
+  <div class="card kpi"><div class="l">Lỗi ngoài CIS (luật bổ sung)</div><div class="v">{{ sm.findings }}</div><div class="s">{{ m.bands(sm.bands) }}</div></div>
+  <div class="card kpi"><div class="l">Nguồn dữ liệu</div><div class="v" style="font-size:16px;padding-top:8px">{{ sm.sources|join(" · ") }}</div>
+    <div class="s"><a target="_blank" href="/bao-cao/{{ sm.name }}/report.html">Báo cáo lần quét</a></div></div>
+</div>
+{% if drift %}<div class="card" style="margin-top:16px"><h2>So với lần quét trước</h2>
+<p class="small muted">Lần trước: <a href="/lan-quet/{{ drift.previous }}" class="mono">{{ drift.previous }}</a> ·
+điểm tuân thủ {{ "%.1f"|format(drift.compliance[0] or 0) }} → <b>{{ "%.1f"|format(drift.compliance[1] or 0) }}</b>
+<span title="tính trên các máy có ở cả hai lần quét">({{ drift.compared|length if drift.compared else "các" }} máy chung)</span> ·
+<b>+{{ drift.new_total }}</b> lỗi mới · <b>−{{ drift.resolved_total }}</b> lỗi đã hết
+{% if drift.not_compared %} · không so sánh: {{ drift.not_compared|join(", ") }} (thiếu dữ liệu ở một trong hai lần){% endif %}</p>
+{% if drift.new or drift.resolved %}<table><tr><th>Thay đổi</th><th>Phát hiện</th><th>Mô tả</th></tr>
+{% for x in drift.new %}<tr><td><span class="b bad">mới</span></td><td class="mono">{{ x.id }}</td><td>{{ x.title }}</td></tr>{% endfor %}
+{% for x in drift.resolved %}<tr><td><span class="b ok">đã hết</span></td><td class="mono">{{ x.id }}</td><td>{{ x.title }}</td></tr>{% endfor %}
+</table>{% endif %}</div>{% endif %}
+<div class="card" style="margin-top:16px"><h2>Phân tích</h2>
+<table><tr><th>Lần chạy</th><th>Trạng thái</th><th class="num">Bước</th><th class="num">Tự sửa</th><th class="num">Chi phí (USD)</th><th class="num">Chuỗi tấn công</th><th></th></tr>
+{% for a in sm.agents %}<tr><td><b>{{ a.dir }}</b>{% if a.event %}<div class="small muted">{{ a.event.description }}</div>{% endif %}</td><td>{{ a.status }}</td>
+<td class="num">{{ a.steps }}</td><td class="num">{{ a.repairs }}</td><td class="num">{{ "%.3f"|format(a.cost or 0) }}</td>
+<td class="num">{{ a.chains if a.chains is not none else "—" }}</td>
+<td>{% if a.has_report %}<a target="_blank" href="/bao-cao/{{ sm.name }}/agent/{{ a.dir }}/bao_cao.html">báo cáo</a>{% endif %}
+{% if a.has_log %} · <a target="_blank" href="/bao-cao/{{ sm.name }}/agent/{{ a.dir }}/agent.html">nhật ký</a>{% endif %}
+{% if a.status == "completed" %} · <a href="/ke-hoach/{{ sm.name }}?agent={{ a.dir }}">kế hoạch khắc phục</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">Lần quét này chưa được phân tích. Vào <a href="/chay">Kiểm toán</a> → Phân tích
+(hoặc xem <a href="/ke-hoach/{{ sm.name }}">kế hoạch khắc phục theo điểm tầng 1</a>).</td></tr>{% endfor %}</table></div>
+<div class="grid {{ 'g32' if chains else '' }}" style="margin-top:16px">
+<div class="card"><h2>Sơ đồ mạng</h2>{{ m.netmap(net) }}</div>
+{% if chains %}<div class="card"><h2>Chuỗi tấn công</h2>{% for c in chains %}{{ m.chainrow(c) }}{% endfor %}</div>{% endif %}
+</div>
+<div class="card" style="margin-top:16px"><h2>Theo máy</h2>
+<table><tr><th>Máy</th><th>Hệ điều hành</th><th>Thu thập</th><th class="num">Điểm tuân thủ</th><th class="num">So với chuẩn</th><th>Lỗi theo mức</th><th class="num">Lỗi ngoài CIS</th><th>AI agent</th><th class="num">OpenVAS<br><span class="small">cao trở lên</span></th></tr>
+{% for r in rows %}<tr><td><a href="/may/{{ r.id }}?run={{ sm.name }}"><b>{{ r.id }}</b></a><div class="small muted">{{ r.zone }} · {{ r.criticality }} · {{ r.exposure }}</div></td><td class="small">{{ r.os }}</td>
+<td><span class="b {{ 'ok' if r.status == 'ok' else 'bad' }}">{{ r.status }}</span></td>
+<td class="num"><b>{{ "%.1f"|format(r.comp.score) if r.comp and r.comp.score is not none else "—" }}</b>{% if r.cis and r.cis.l1 is not none %}<div class="small muted">CIS L1 {{ r.cis.l1 }}%{% if r.cis.n_adj %} · {{ r.cis.n_adj }} hiệu chỉnh{% endif %}</div>{% endif %}</td>
+<td class="num">{% if r.base %}{{ "chuẩn" if r.base.reference == r.id else "%.1f"|format(r.base.score) }}{% else %}—{% endif %}</td>
+<td>{{ m.bands(r.comp.bands) if r.comp else "—" }}</td>
+<td class="num">{{ r.comp.rules.failed }} / {{ r.comp.rules.passed + r.comp.rules.failed }}</td><td>{{ m.bands(r.agent) if r.agent else "—" }}</td>
+<td class="num">{{ r.openvas if r.openvas is not none else "—" }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

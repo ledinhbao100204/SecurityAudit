@@ -1,0 +1,111 @@
+# Danh mục tài sản lab: nguồn ngữ cảnh cho rule engine và AI agent.
+# Toàn bộ lab chạy trên MỘT laptop (Vũ), các VM nằm chung mạng NAT VMnet8 của VMware.
+# LƯU Ý: "zone" và "exposure" là GIẢ LẬP. Không máy nào thật sự mở ra Internet;
+# vùng mạng được mô hình hoá logic tại đây và trong lab/network_policy.yaml.
+version: 1
+
+lab:
+  name: autonomous-audit-lab
+  host: Laptop Vũ (Intel Core Ultra 9 285H, 32 GB RAM, Windows, VMware Workstation Pro)
+  network:
+    vmware_network: VMnet8 (NAT)
+    subnet: 10.10.10.0/24
+    gateway: 10.10.10.2          # NAT gateway + DNS của VMware
+    windows_host: 10.10.10.1     # card VMnet8 của Windows, dùng để SSH quản trị
+
+# Thang điểm dùng cho chấm rủi ro (rule engine + agent dùng chung)
+scales:
+  criticality: {low: 1, medium: 2, high: 3, critical: 4}
+  exposure:    {internal: 1, mgmt: 2, public: 3}
+
+assets:
+  - id: auditor-01
+    address: 10.10.10.10
+    os: Ubuntu Desktop 24.04 LTS   # máy làm việc của người kiểm tra, cài riêng
+    role: auditor
+    zone: management
+    in_scope: false             # máy kiểm tra, không tự audit chính nó
+    vm: {vcpu: 2, ram_gb: 6, disk_gb: 25}
+    notes: >
+      Tài sản nhạy cảm nhất lab: giữ khoá SSH audit tới mọi máy và API key của LLM.
+      Khoá audit trên máy đích chỉ chấp nhận kết nối xuất phát từ địa chỉ này.
+
+  - id: web-01
+    address: 10.10.10.21
+    os: Ubuntu Server 24.04 LTS
+    role: web_server
+    zone: dmz
+    in_scope: true
+    exposure: public            # giả lập: máy trong DMZ, nhận truy cập từ Internet
+    criticality: medium
+    data_classification: public
+    services: ["ssh:22", "http:80", "https:443"]
+    business_function: Website giới thiệu, ứng dụng web đọc/ghi dữ liệu trên db-01
+    depends_on: [db-01]
+    vm: {vcpu: 2, ram_gb: 2, disk_gb: 20}
+
+  - id: golden-01
+    address: 10.10.10.22
+    os: Ubuntu Server 24.04 LTS
+    role: web_server            # cùng vai trò với web-01 nhưng đã hardening
+    zone: dmz
+    in_scope: true
+    exposure: public            # giả lập
+    criticality: medium
+    data_classification: public
+    services: ["ssh:22", "http:80", "https:443"]
+    business_function: Máy chuẩn đã hardening theo CIS Ubuntu 24.04 L1 (Wazuh L1 96,8%), mốc 100 điểm so sánh các máy khác (lab/baseline_golden.json)
+    vm: {vcpu: 2, ram_gb: 2, disk_gb: 20}
+
+  - id: db-01
+    address: 10.10.10.31
+    os: Ubuntu Server 24.04 LTS
+    role: database_server
+    zone: internal
+    in_scope: true
+    exposure: internal
+    criticality: critical
+    data_classification: confidential   # dữ liệu khách hàng giả lập
+    services: ["ssh:22", "postgresql:5432"]
+    business_function: CSDL PostgreSQL phục vụ ứng dụng trên web-01
+    vm: {vcpu: 2, ram_gb: 2, disk_gb: 20}
+
+  - id: jump-01
+    address: 10.10.10.41
+    os: Ubuntu Server 24.04 LTS
+    role: bastion
+    zone: management
+    in_scope: true
+    exposure: mgmt
+    criticality: high           # có đường SSH quản trị tới mọi máy Linux
+    data_classification: internal
+    services: ["ssh:22"]
+    business_function: Máy trung gian cho quản trị viên SSH vào hệ thống
+    vm: {vcpu: 1, ram_gb: 1, disk_gb: 20}
+
+  - id: ws-01
+    address: 10.10.10.51
+    os: Windows 10 Enterprise LTSC 2021
+    role: workstation
+    zone: office
+    in_scope: true              # tầng 1: collect.ps1 qua OpenSSH (tài khoản secaudit, forced command)
+    exposure: internal
+    criticality: medium
+    data_classification: internal
+    services: ["ssh:22", "msrpc:135", "smb:445", "rdp:3389"]
+    business_function: Máy trạm của nhân viên IT - duyệt web, dùng ứng dụng web, SSH quản trị qua jump-01
+    vm: {vcpu: 2, ram_gb: 4, disk_gb: 40}
+    # ĐÁP ÁN LAB (chỉ để trong chú thích, KHÔNG đưa vào trường dữ liệu vì agent đọc được qua get_asset):
+    # lab/scripts/inject/ws-01.ps1 cài SMBv1, RDP không NLA, không bắt buộc ký SMB, tài khoản quản trị phụ
+    # mật khẩu yếu, tắt firewall profile Public, tắt cập nhật tự động.
+
+  - id: tools-01
+    address: 10.10.10.50
+    os: Ubuntu Server 24.04 LTS
+    role: vulnerability_scanner
+    zone: management
+    in_scope: false             # máy quét, không tự audit chính nó
+    vm: {vcpu: 4, ram_gb: 8, disk_gb: 80}
+    notes: >
+      Chạy OpenVAS/Greenbone community (Docker). Giữ thông tin đăng nhập quét có xác thực (SSH/SMB)
+      tới mọi máy đích, nên nhạy cảm ngang auditor-01.

@@ -1,0 +1,623 @@
+{
+  "schema": "secaudit-agent/1",
+  "run_id": "20261206T092449Z-ce03",
+  "model": "claude-haiku-5-5",
+  "created_at": "2026-12-06T09:38:48Z",
+  "status": "completed",
+  "error": null,
+  "steps": 14,
+  "repairs": 3,
+  "duration_s": 199.6,
+  "usage": {
+    "input_tokens": 201669,
+    "output_tokens": 27683,
+    "cache_read_tokens": 251089,
+    "cache_write_tokens": 0,
+    "requests": 14,
+    "max_prompt_tokens": 63514,
+    "cost_usd": 0.0365
+  },
+  "llm_settings": {
+    "effort": null,
+    "thinking": "off",
+    "max_tokens": 16000,
+    "notes": []
+  },
+  "attack_data": "full",
+  "hosts": {
+    "golden-01": {
+      "findings": [
+        {
+          "adjustment": "raise",
+          "affected_assets": [
+            "golden-01",
+            "web-01",
+            "db-01",
+            "jump-01"
+          ],
+          "attack_techniques": [
+            "T1003.008",
+            "T1078.003"
+          ],
+          "band": "high",
+          "compliance": [
+            "ISO27001:A.8.3",
+            "ISO27001:A.5.17",
+            "PCIDSS:2.2.6"
+          ],
+          "explanation": "File /etc/shadow có quyền 644, mọi tài khoản trên máy đọc được hash mật khẩu. Kẻ tấn công chiếm được www-data qua lỗi web sẽ bẻ khoá offline, leo thang lên tài khoản local và dùng để password spraying sang máy khác qua SSH.",
+          "finding_id": "golden-01:FS-001",
+          "impact": 3,
+          "justification": "Máy DMZ public, dễ bị chiếm từ web app. Quyền 644 cho /etc/shadow cho phép tài khoản dịch vụ bị chiếm đọc hash offline. Wazuh WZ-35765 cũng FAIL, xác nhận.",
+          "likelihood": 4,
+          "recommendation": "Đặt quyền /etc/shadow về 640 root:shadow ngay. Xoay vòng mật khẩu toàn bộ tài khoản vì hash đã lộ.",
+          "source_agreement": "confirmed"
+        },
+        {
+          "adjustment": "raise",
+          "affected_assets": [
+            "golden-01",
+            "web-01",
+            "db-01",
+            "jump-01"
+          ],
+          "attack_techniques": [
+            "T1548.001",
+            "T1053.003"
+          ],
+          "band": "critical",
+          "compliance": [
+            "ISO27001:A.8.2",
+            "ISO27001:A.8.9",
+            "PCIDSS:2.2.6"
+          ],
+          "explanation": "File /usr/bin/find có bit SUID (4755 root:root), thuộc nhóm GTFOBins. Một lệnh đơn giản với find cho attacker shell root ngay sau khi chiếm được tài khoản thường (vd www-data). Từ root, attacker cài cửa hậu, đọc mọi dữ liệu và di chuyển ngang.",
+          "finding_id": "golden-01:FS-003",
+          "impact": 3,
+          "justification": "Máy public chạy web app. Nếu RCE trên nginx/python3:8088, attacker có find SUID → leo thang root ngay. Máy đối chứng nhưng vẫn có service thật.",
+          "likelihood": 5,
+          "recommendation": "Gỡ bit SUID khỏi /usr/bin/find ngay (chmod 755). Nếu cần find với quyền root cho script nào đó, dùng sudo với quyền hạn chế hoặc setcap thay vì SUID.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "raise",
+          "affected_assets": [
+            "golden-01",
+            "web-01",
+            "db-01",
+            "jump-01"
+          ],
+          "attack_techniques": [
+            "T1552.001",
+            "T1552.004",
+            "T1021.004"
+          ],
+          "band": "critical",
+          "compliance": [
+            "ISO27001:A.5.17",
+            "ISO27001:A.8.3",
+            "PCIDSS:8.3.2"
+          ],
+          "explanation": "Hai file nhạy cảm có quyền 644 root:root: /opt/portal/deploy_ed25519 (khoá SSH private) và /opt/portal/.env (biến môi trường, có thể chứa mật khẩu/API key). Tài khoản dịch vụ bị chiếm (www-data) đọc được ngay. Khoá SSH cho phép attacker đăng nhập không cần mật khẩu vào mọi máy web-01, db-01, jump-01. File .env lộ mật khẩu CSDL làm rơi toàn bộ dữ liệu.",
+          "finding_id": "golden-01:FS-004",
+          "impact": 4,
+          "justification": "Máy public, khoá SSH private và file .env world-readable. Nếu web app bị chiếm, attacker đọc deploy_ed25519 → SSH sang mọi máy trong mạng. File .env có thể chứa mật khẩu CSDL.",
+          "likelihood": 5,
+          "recommendation": "Đặt quyền 600 root:root cho cả hai file. Xoay vòng deploy_ed25519 ngay và cập nhật authorized_keys trên mọi máy. Xoay vòng mọi credential trong .env. Kiểm tra xem khoá cũ đã bị dùng đâu chưa.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "keep",
+          "affected_assets": [
+            "golden-01"
+          ],
+          "attack_techniques": [
+            "T1685.004",
+            "T1070"
+          ],
+          "band": "medium",
+          "compliance": [
+            "ISO27001:A.8.15",
+            "ISO27001:A.8.16",
+            "PCIDSS:10.2.1"
+          ],
+          "explanation": "auditd không chạy, thiếu log chi tiết về sự kiện hệ thống (sudo, sửa file, đổi tài khoản). Nếu máy bị chiếm, attacker có thể xóa syslog mà không bị phát hiện bởi auditd. Wazuh bù một phần nhưng không thay thế auditd.",
+          "finding_id": "golden-01:LOG-001",
+          "impact": 3,
+          "justification": "Máy đối chứng, dữ liệu public. auditd không chạy nhưng Wazuh đang gửi log về manager. Tuy nhiên auditd cung cấp kernel-level audit chi tiết hơn.",
+          "likelihood": 3,
+          "recommendation": "Cài và bật auditd, cấu hình audit rules cho các sự kiện nhạy cảm (sudo, cron, file /etc/passwd, /etc/shadow, sshd_config). Gửi audit log sang Wazuh hoặc SIEM tập trung.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "raise",
+          "affected_assets": [
+            "golden-01",
+            "web-01",
+            "db-01"
+          ],
+          "attack_techniques": [
+            "T1571",
+            "T1046",
+            "T1059"
+          ],
+          "band": "critical",
+          "compliance": [
+            "ISO27001:A.8.21",
+            "ISO27001:A.8.9",
+            "PCIDSS:2.2.4"
+          ],
+          "explanation": "Tiến trình python3 lắng nghe cổng 8088 trên tất cả interface (0.0.0.0:8088). Cổng này không có trong danh sách dịch vụ khai báo (chỉ có 22, 80, 443). Trong khi máy ở DMZ public, cổng 8088 có thể là web app thử nghiệm có lỗi RCE, reverse shell, hoặc cửa hậu. Attacker từ internet truy cập trực tiếp mà không bị phát hiện vì ngoài network_policy.",
+          "finding_id": "golden-01:NET-003",
+          "impact": 3,
+          "justification": "Port 8088 python3 lắng nghe 0.0.0.0 trên máy public DMZ, không khai báo trong inventory. Đây là dấu hiệu dịch vụ thử nghiệm bị bỏ quên hoặc cửa hậu, nằm ngoài giám sát.",
+          "likelihood": 5,
+          "recommendation": "Dừng tiến trình python3:8088 ngay nếu không cần thiết. Nếu là dịch vụ hợp lệ, khai báo trong inventory, network_policy và thêm vào firewall. Nếu là thử nghiệm, xóa hoàn toàn.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "raise",
+          "affected_assets": [
+            "golden-01"
+          ],
+          "attack_techniques": [
+            "T1068"
+          ],
+          "band": "high",
+          "compliance": [
+            "ISO27001:A.8.9",
+            "PCIDSS:2.2.6"
+          ],
+          "explanation": "kernel.randomize_va_space = 0 (tắt ASLR). Khi ASLR tắt, địa chỉ bộ nhớ cố định, attacker dễ đoán và khai thác lỗi buffer overflow, use-after-free. Máy có nginx (1.24.0) và python3 lắng nghe, cả hai đều có lịch sử lỗi bộ nhớ. ASLR tắt làm tăng xác suất thành công của T1068.",
+          "finding_id": "golden-01:OS-002",
+          "impact": 3,
+          "justification": "ASLR tắt trên máy public có nhiều service (nginx, python3). Nếu có lỗi bộ nhớ trong nginx hoặc python3:8088, attacker dễ dàng khai thác.",
+          "likelihood": 4,
+          "recommendation": "Đặt kernel.randomize_va_space = 2 trong /etc/sysctl.conf và sysctl -p ngay. Bật còn ExecShield nếu có.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "keep",
+          "affected_assets": [
+            "golden-01"
+          ],
+          "attack_techniques": [
+            "T1053.003",
+            "T1548.001"
+          ],
+          "band": "high",
+          "compliance": [
+            "ISO27001:A.8.2",
+            "PCIDSS:7.2.2"
+          ],
+          "explanation": "Script /usr/local/bin/asset-cache.sh có quyền 775 www-data:www-data, được gọi bởi tác vụ cron chạy root. Bất kỳ ai sửa được script cũng thực thi lệnh với quyền root khi cron chạy. Đây là đường leo thang đặc quyền phổ biến từ tài khoản dịch vụ lên root.",
+          "finding_id": "golden-01:PRIV-002",
+          "impact": 3,
+          "justification": "Cron root gọi file /usr/local/bin/asset-cache.sh mà www-data ghi được. Trên máy public, nếu web app bị chiếm (www-data), attacker sửa script → chạy lệnh root ở lần cron sau.",
+          "likelihood": 4,
+          "recommendation": "Chuyển script về root:root quyền 755. Hoặc chạy tác vụ cron bằng tài khoản dịch vụ riêng (không phải root) nếu không cần đặc quyền. Kiểm tra xem script có bị sửa trái phép chưa.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "lower",
+          "affected_assets": [
+            "golden-01"
+          ],
+          "attack_techniques": [
+            "T1110.001",
+            "T1110.003"
+          ],
+          "band": "low",
+          "compliance": [
+            "ISO27001:A.5.17",
+            "PCIDSS:8.3.6"
+          ],
+          "explanation": "Độ dài mật khẩu tối thiểu chỉ 6 ký tự. SSH bật password auth, nhưng cổng SSH chỉ máy nội bộ tới được. Nguy cơ dò mật khẩu thấp vì không mở ra internet. Tuy nhiên nếu máy nguồn nội bộ bị chiếm, attacker có thể password spraying vào đây.",
+          "finding_id": "golden-01:PWD-001",
+          "impact": 2,
+          "justification": "SSH chỉ mở cho máy nội bộ (F3, F4, F8), không phơi nhiễm internet. Mật khẩu yếu chỉ bị dò từ nội bộ. Tuy nhiên vẫn nên sửa.",
+          "likelihood": 2,
+          "recommendation": "Đặt minlen = 14 trong /etc/security/pwquality.conf. Ưu tiên hơn: tắt PasswordAuthentication hoàn toàn, chỉ dùng SSH key.",
+          "source_agreement": "confirmed"
+        },
+        {
+          "adjustment": "lower",
+          "affected_assets": [
+            "golden-01"
+          ],
+          "attack_techniques": [
+            "T1078"
+          ],
+          "band": "low",
+          "compliance": [
+            "ISO27001:A.5.17",
+            "PCIDSS:8.3.9"
+          ],
+          "explanation": "PASS_MAX_DAYS = 99999 (mật khẩu không hết hạn). Máy chủ yếu dùng SSH key xác thực. Nguy cơ thấp vì mật khẩu ít khi dùng. Tuy nhiên nếu có tài khoản dùng mật khẩu, nó có thể lộ lâu dài.",
+          "finding_id": "golden-01:PWD-002",
+          "impact": 2,
+          "justification": "Máy đối chứng, dữ liệu public, SSH chỉ nội bộ. Mật khẩu hết hạn 99999 ngày không ảnh hưởng nhiều vì chủ yếu dùng SSH key. NIST không khuyến khích ép đổi định kỳ nếu có MFA.",
+          "likelihood": 2,
+          "recommendation": "Đặt PASS_MAX_DAYS = 365. Hoặc nếu tổ chức đã áp dụng MFA/SSH key cho mọi tài khoản, ghi nhận ngoại lệ có biện pháp bù trừ.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "raise",
+          "affected_assets": [
+            "golden-01",
+            "web-01",
+            "db-01",
+            "jump-01"
+          ],
+          "attack_techniques": [
+            "T1110.001",
+            "T1110.003",
+            "T1021.004"
+          ],
+          "band": "critical",
+          "compliance": [
+            "ISO27001:A.8.5",
+            "PCIDSS:8.3.1"
+          ],
+          "explanation": "sshd chấp nhận PasswordAuthentication=yes và KbdInteractiveAuthentication=yes. Cổng 22 lắng nghe trên 0.0.0.0 (tất cả interface), máy ở DMZ public. Attacker từ internet có thể thực hiện password spraying hoặc brute force nếu tường lửa mạng có lỗi. Đây là lỗ hổng phổ biến nhất để chiếm máy Linux.",
+          "finding_id": "golden-01:SSH-002",
+          "impact": 3,
+          "justification": "SSH cổng 22 lắng nghe 0.0.0.0 trên máy DMZ public, PasswordAuthentication bật. Mặc dù network_policy chỉ máy nội bộ, nhưng nếu firewall mạng lỗi hoặc cấu hình sai, attacker từ internet dò mật khẩu trực tiếp vào máy.",
+          "likelihood": 5,
+          "recommendation": "Tắt PasswordAuthentication và KbdInteractiveAuthentication trong sshd_config, chỉ cho phép PubkeyAuthentication. Tạo SSH key cho mọi quản trị viên, xoá mật khẩu các tài khoản. Giới hạn SSH chỉ lắng nghe trên interface nội bộ nếu có thể.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "raise",
+          "affected_assets": [
+            "golden-01"
+          ],
+          "attack_techniques": [
+            "T1110.001"
+          ],
+          "band": "medium",
+          "compliance": [
+            "ISO27001:A.8.5",
+            "PCIDSS:8.3.4"
+          ],
+          "explanation": "MaxAuthTries = 10, vượt ngưỡng CIS (4). Mỗi kết nối SSH cho phép 10 lần thử mật khẩu, làm tăng hiệu quả của password spraying. Wazuh WZ-35655 cũng FAIL, xác nhận.",
+          "finding_id": "golden-01:SSH-004",
+          "impact": 2,
+          "justification": "MaxAuthTries 10 trên máy public. Giúp attacker thử nhiều mật khẩu hơn trong một kết nối. SSH từ nội bộ nhưng cổng lắng nghe 0.0.0.0.",
+          "likelihood": 4,
+          "recommendation": "Đặt MaxAuthTries = 3 trong sshd_config. Kết hợp với fail2ban hoặc Wazuh để chặn IP thử sai nhiều lần.",
+          "source_agreement": "confirmed"
+        },
+        {
+          "adjustment": "keep",
+          "affected_assets": [
+            "golden-01"
+          ],
+          "attack_techniques": [
+            "T1592.002"
+          ],
+          "band": "low",
+          "compliance": [
+            "ISO27001:A.8.9",
+            "PCIDSS:2.2.6"
+          ],
+          "explanation": "Nginx gửi 'Server: nginx/1.24.0 (Ubuntu)' trong HTTP header. Attacker biết chính xác phiên bản, tra cứu CVE tương ứng, rút ngắn giai đoạn trinh sát. Lộ thông tin này không trực tiếp gây hại nhưng hỗ trợ tấn công.",
+          "finding_id": "golden-01:WEB-001",
+          "impact": 1,
+          "justification": "Nginx lộ phiên bản 1.24.0 trong header. Máy public, attacker tra cứu lỗi tương ứng. Tuy nhiên phiên bản Ubuntu thường có patch kịp, nguy cơ thấp.",
+          "likelihood": 3,
+          "recommendation": "Đặt server_tokens off trong khối http của nginx.conf. Không cần restart nặng, reload là đủ.",
+          "source_agreement": "single_source"
+        },
+        {
+          "adjustment": "keep",
+          "affected_assets": [
+            "golden-01"
+          ],
+          "attack_techniques": [
+            "T1083"
+          ],
+          "band": "medium",
+          "compliance": [
+            "ISO27001:A.8.9",
+            "PCIDSS:2.2.6"
+          ],
+          "explanation": "Nginx có chỉ thị autoindex on, cho phép người truy cập xem danh sách tệp trong thư mục web. Trên máy public, attacker dễ dàng tìm file .env, .git, backup, tệp cấu hình bị bỏ quên. Đây là bước đầu của T1083 (File and Directory Discovery).",
+          "finding_id": "golden-01:WEB-002",
+          "impact": 2,
+          "justification": "autoindex on trên máy public DMZ. Attacker có thể liệt kê thư mục, tìm file sao lưu, config, hoặc dữ liệu nhạy cảm bị bỏ quên.",
+          "likelihood": 4,
+          "recommendation": "Tắt autoindex trong tất cả khối location của nginx. Kiểm tra xem có file/directory nhạy cảm nào bị lộ không.",
+          "source_agreement": "single_source"
+        }
+      ],
+      "host": "golden-01",
+      "other_source_issues": [
+        {
+          "assessment": "Lynis ghi nhận nhiều điểm yếu SSH cần hardening: MaxAuthTries hiện 10 nên đặt về 3, AllowTcpForwarding tắt, ClientAliveCountMax giảm, LogLevel lên VERBOSE, MaxSessions giảm, Port có thể đổi, TCPKeepAlive tắt, AllowAgentForwarding tắt. Phù hợp với máy public.",
+          "relevance": "high",
+          "source": "lynis",
+          "test_id": "SSH-7408"
+        },
+        {
+          "assessment": "fail2ban chưa cài. Trên máy public có SSH lắng nghe 0.0.0.0, thiếu fail2ban làm tăng nguy cơ password spraying. Nên cài và cấu hình cho SSH.",
+          "relevance": "high",
+          "source": "lynis",
+          "test_id": "DEB-0880"
+        },
+        {
+          "assessment": "GRUB không có mật khẩu. Attacker có thể boot single-user mode, sửa kernel parameter, bypass xác thực. Đặc biệt nguy hiểm nếu có thể tiếp cận console.",
+          "relevance": "medium",
+          "source": "lynis",
+          "test_id": "BOOT-5122"
+        },
+        {
+          "assessment": "umask mặc định có thể lỏng hơn 027. File mới tạo bởi user có thể đọc được bởi group/other, làm tăng phạm vi lộ thông tin.",
+          "relevance": "medium",
+          "source": "lynis",
+          "test_id": "AUTH-9328"
+        },
+        {
+          "assessment": "Lynis gợi ý kiểm tra iptables rules. Cần xác minh firewall đang chặn đúng luồng không khai báo.",
+          "relevance": "high",
+          "source": "lynis",
+          "test_id": "FIRE-4513"
+        },
+        {
+          "assessment": "Không có logging đến external host. Log chỉ lưu local, nếu máy bị chiếm attacker xóa log. Nên gửi log sang SIEM/Wazuh manager tập trung.",
+          "relevance": "high",
+          "source": "lynis",
+          "test_id": "LOGG-2154"
+        },
+        {
+          "assessment": "Chưa cài công cụ giám sát tính toàn vệt tệp (FIM). Thiếu FIM làm khó phát hiện thay đổi cấu hình hoặc cài cửa hậu.",
+          "relevance": "high",
+          "source": "lynis",
+          "test_id": "FINT-4350"
+        },
+        {
+          "assessment": "AppArmor chưa cài. Thiếu MAC làm tăng nguy cơ khai thác lỗi dịch vụ. Nên cài và enable AppArmor profiles cho nginx, python.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35536"
+        },
+        {
+          "assessment": "Bootloader password chưa đặt. Tương tự Lynis BOOT-5122, cho phép bypass xác thực boot.",
+          "relevance": "medium",
+          "source": "wazuh",
+          "test_id": "WZ-35540"
+        },
+        {
+          "assessment": "Core dump chưa hạn chế. Nếu dịch vụ bị lỗi bộ nhớ, core dump chứa dữ liệu nhạy cảm có thể bị đọc.",
+          "relevance": "medium",
+          "source": "wazuh",
+          "test_id": "WZ-35543"
+        },
+        {
+          "assessment": "Rsync đang chạy (nếu có). Rsync không mã hóa, có thể lộ dữ liệu. Tắt nếu không cần.",
+          "relevance": "medium",
+          "source": "wazuh",
+          "test_id": "WZ-35573"
+        },
+        {
+          "assessment": "Crontab chưa hạn chế tài khoản được phép (/etc/cron.allow/deny). Bất kỳ user nào cũng có thể tạo cron job, tăng nguy cơ persistence.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35600"
+        },
+        {
+          "assessment": "Kernel module dccp, tipc, rds, sctp chưa vô hiệu hoá. Các module này hiếm dùng, tăng attack surface. Tắt để giảm nguy cơ khai thác kernel.",
+          "relevance": "medium",
+          "source": "wazuh",
+          "test_id": "WZ-35604"
+        },
+        {
+          "assessment": "Packet redirect chưa tắt. Cho phép attacker can thiệp vào routing, man-in-the-middle.",
+          "relevance": "medium",
+          "source": "wazuh",
+          "test_id": "WZ-35609"
+        },
+        {
+          "assessment": "Reverse path filtering chưa bật. Thiếu rp_filter làm tăng nguy cơ IP spoofing và reflection attack.",
+          "relevance": "medium",
+          "source": "wazuh",
+          "test_id": "WZ-35614"
+        },
+        {
+          "assessment": "Có nhiều công cụ tường lửa (UFW, nftables, iptables) cùng lúc. Gây nhầm lẫn, khó quản lý. Chọn UFW là chính, tắt nftables/iptables service.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35619"
+        },
+        {
+          "assessment": "sshd_config có quyền không đúng. Cho phép user sửa sshd_config, thay đổi cấu hình SSH.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35640"
+        },
+        {
+          "assessment": "PermitRootLogin chưa tắt. Cho phép đăng nhập trực tiếp root qua SSH. Tăng nguy cơ nếu root password bị dò.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35659"
+        },
+        {
+          "assessment": "sudo log file chưa cấu hình. Không ghi lại lệnh sudo, khó điều tra khi xảy ra sự cố.",
+          "relevance": "medium",
+          "source": "wazuh",
+          "test_id": "WZ-35664"
+        },
+        {
+          "assessment": "su command chưa hạn chế. Bất kỳ user nào cũng có thể chạy su, tăng nguy cơ leo thang nếu có mật khẩu yếu.",
+          "relevance": "medium",
+          "source": "wazuh",
+          "test_id": "WZ-35668"
+        },
+        {
+          "assessment": "pam_faillock chưa enable. Thiếu khóa tài khoản sau nhiều lần đăng nhập sai, tăng nguy cơ password spraying.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35673"
+        },
+        {
+          "assessment": "Password failed attempts lockout chưa cấu hình. Tương tự pam_faillock, thiếu cơ chế khóa sau nhiều lần sai.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35676"
+        },
+        {
+          "assessment": "pam_unix còn nullok. Cho phép đăng nhập với mật khẩu rỗng, nguy cơ cao.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35690"
+        },
+        {
+          "assessment": "Quyền truy cập logfile chưa cấu hình đúng. User thường có thể đọc/xóa log, che giấu hoạt động tấn công.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35722"
+        },
+        {
+          "assessment": "AIDE chưa cài. Thiếu công cụ giám sát tính toàn vệt tệp, khó phát hiện thay đổi trái phép.",
+          "relevance": "high",
+          "source": "wazuh",
+          "test_id": "WZ-35758"
+        }
+      ]
+    }
+  },
+  "chains": [
+    {
+      "break_points": [
+        "golden-01:NET-003",
+        "golden-01:SSH-002",
+        "golden-01:FS-004",
+        "golden-01:FS-003"
+      ],
+      "entry_point": "internet",
+      "id": "CHAIN-001",
+      "impact": 5,
+      "likelihood": 4,
+      "name": "Chuỗi chiếm máy DMZ rồi di chuyển ngang toàn mạng",
+      "narrative": "Attacker từ internet khai thác lỗi web app trên nginx/python3 (cổng 80/443 qua F1) để chiếm golden-01. Trong máy, attacker khám phá thêm dịch vụ 8088 bất thường, lộ credential từ .env và deploy_ed25519 (FS-004), leo thang root qua find SUID (FS-003), rồi dùng SSH key đăng nhập vào web-01, db-01, jump-01. Nếu không có key, attacker đọc /etc/shadow (FS-001) bẻ khoá offline, password spraying vào SSH (SSH-002).",
+      "steps": [
+        {
+          "explanation": "Attacker từ internet truy cập golden-01 qua F1 (cổng 80/443). Nếu nginx hoặc python3 có lỗi RCE (vd CVE framework web, path traversal dẫn đến LFI/RCE), attacker thực thi code với quyền www-data.",
+          "finding_ids": [],
+          "host": "golden-01",
+          "technique": "T1190",
+          "via_flow": "F1"
+        },
+        {
+          "explanation": "Sau khi có quyền www-data trên golden-01, attacker dùng find SUID (4755 root:root) để leo thang root ngay với một lệnh đơn giản. Từ root, attacker kiểm soát toàn bộ hệ thống.",
+          "finding_ids": [
+            "golden-01:FS-003"
+          ],
+          "host": "golden-01",
+          "technique": "T1548.001",
+          "via_flow": null
+        },
+        {
+          "explanation": "Attacker root đọc /opt/portal/deploy_ed25519 và /opt/portal/.env vì quyền 644 root:root. File chứa khoá SSH private và biến môi trường (mật khẩu CSDL, API key).",
+          "finding_ids": [
+            "golden-01:FS-004"
+          ],
+          "host": "golden-01",
+          "technique": "T1552.004",
+          "via_flow": null
+        },
+        {
+          "explanation": "Attacker dùng deploy_ed25519 SSH vào web-01, db-01, jump-01 qua F3 (SSH từ jump-01). Nếu không có key, attacker đọc /etc/shadow (FS-001) bẻ khoá offline và password spraying vào SSH vì PasswordAuthentication bật.",
+          "finding_ids": [
+            "golden-01:SSH-002",
+            "golden-01:FS-001"
+          ],
+          "host": "golden-01",
+          "technique": "T1021.004",
+          "via_flow": "F3"
+        }
+      ],
+      "target": "web-01, db-01, jump-01",
+      "band": "critical"
+    }
+  ],
+  "top_priorities": [
+    "golden-01:NET-003",
+    "golden-01:SSH-002",
+    "golden-01:FS-004",
+    "golden-01:FS-003",
+    "golden-01:FS-001",
+    "golden-01:OS-002",
+    "golden-01:PRIV-002"
+  ],
+  "roadmap": [
+    {
+      "actions": [
+        "Dừng tiến trình python3:8088 ngay nếu không phải dịch vụ sản xuất; nếu là dịch vụ hợp lệ, khai báo trong inventory và thêm firewall rule.",
+        "Tắt PasswordAuthentication và KbdInteractiveAuthentication trong sshd_config, chỉ dùng PubkeyAuthentication. Tạo SSH key cho mọi quản trị viên.",
+        "Đặt quyền 600 root:root cho /opt/portal/deploy_ed25519 và /opt/portal/.env. Xoay vòng deploy_ed25519 và cập nhật authorized_keys trên mọi máy. Xoay vòng mọi credential trong .env.",
+        "Gỡ bit SUID khỏi /usr/bin/find (chmod 755)."
+      ],
+      "finding_ids": [
+        "golden-01:NET-003",
+        "golden-01:SSH-002",
+        "golden-01:FS-004",
+        "golden-01:FS-003"
+      ],
+      "phase": "immediate",
+      "rationale": "Đây là các lỗi nghiêm trọng mở đường cho attacker chiếm máy DMZ và di chuyển ngang toàn mạng. NET-003 là điểm vào không được giám sát (cổng 8088). FS-004 lộ khoá SSH sang mọi máy. FS-003 cho leo thang root dễ dàng. SSH-002 cho phép password spraying.",
+      "title": "Cắt chuỗi tấn công: đóng điểm vào, khóa credential, gỡ SUID"
+    },
+    {
+      "actions": [
+        "Đặt quyền /etc/shadow về 640 root:shadow.",
+        "Chuyển /usr/local/bin/asset-cache.sh về root:root quyền 755. Kiểm tra xem script có bị sửa trái phép.",
+        "Đặt kernel.randomize_va_space = 2.",
+        "Cài và bật auditd, cấu hình audit rules cho sudo, cron, file nhạy cảm."
+      ],
+      "finding_ids": [
+        "golden-01:FS-001",
+        "golden-01:PRIV-002",
+        "golden-01:OS-002",
+        "golden-01:LOG-001"
+      ],
+      "phase": "short_term",
+      "rationale": "Các lỗi này làm tăng nguy cơ leo thang và mất dấu vết. Cần sửa trong 2 tuần để tăng khả năng phát hiện và chống khai thác bộ nhớ.",
+      "title": "Cứng hóa leo thang đặc quyền và audit log"
+    },
+    {
+      "actions": [
+        "Đặt minlen = 14 trong /etc/security/pwquality.conf.",
+        "Đặt PASS_MAX_DAYS = 365 trong /etc/login.defs.",
+        "Đặt server_tokens off trong nginx.conf.",
+        "Tắt autoindex trong tất cả khối location của nginx.",
+        "Đặt MaxAuthTries = 3 trong sshd_config.",
+        "Cài fail2ban cho SSH.",
+        "Cài AppArmor và enable profiles cho nginx, python3.",
+        "Cài AIDE hoặc Wazuh FIM.",
+        "Cấu hình log forwarding sang Wazuh manager/SIEM."
+      ],
+      "finding_ids": [
+        "golden-01:PWD-001",
+        "golden-01:PWD-002",
+        "golden-01:WEB-001",
+        "golden-01:WEB-002",
+        "golden-01:SSH-004"
+      ],
+      "phase": "medium_term",
+      "rationale": "Các lỗi hardening còn lại cần sửa trong 3 tháng để đạt CIS Level 1.",
+      "title": "Hoàn thiện hardening còn lại và đạt CIS Level 1"
+    }
+  ],
+  "compliance_catalog": "0.1-draft",
+  "summary": "Lần audit phát hiện 13 lỗi trên máy golden-01 (DMZ public), trong đó 4 lỗi ở mức nghiêm trọng/cao cần xử lý ngay. Điểm yếu nghiêm trọng nhất là cổng 8088 python3 lắng nghe không khai báo trên máy public (có thể là cửa hậu), kết hợp với file chứa khoá SSH private và mật khẩu CSDL có quyền 644, cho phép attacker đọc credential rồi di chuyển ngang sang toàn bộ máy chủ trong mạng. Ngoài ra, bit SUID trên /usr/bin/find cho phép leo thang root dễ dàng từ tài khoản web thường. Đề xuất ưu tiên: (1) dừng dịch vụ 8088, (2) khóa quyền file bí mật và xoay vòng khoá, (3) gỡ SUID find, (4) tắt xác thực mật khẩu SSH. Các bước cần làm trong 2 tuần: sửa /etc/shadow, cron root, bật ASLR và auditd. Trong 3 tháng: hoàn thiện hardening còn lại để đạt CIS Level 1.",
+  "warnings": [
+    "findings[10] (golden-01:SSH-004): adjustment 'keep' không khớp điểm 8 so với tầng 1 6, đã chuẩn hoá thành 'raise'",
+    "chains[0] (CHAIN-001): band 'None' không khớp L×I=20, đã chuẩn hoá thành 'critical'"
+  ],
+  "strategy": "react_verify",
+  "verifier_errors_ignored": {
+    "count": 0,
+    "items": []
+  }
+}

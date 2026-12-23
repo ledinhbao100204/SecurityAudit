@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "target": "jump-01",
+  "ports_scanned": 41,
+  "open": [
+    22
+  ],
+  "at": "2026-11-01T08:00:00Z"
+}

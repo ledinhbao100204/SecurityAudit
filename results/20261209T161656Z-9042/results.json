@@ -1,0 +1,4260 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261209T161656Z-9042",
+  "tool_version": "1.0.0",
+  "started_at": "2026-12-09T16:16:56Z",
+  "finished_at": "2026-12-09T16:18:43Z",
+  "ruleset": {
+    "name": "secaudit-linux-baseline",
+    "version": "2.1.0",
+    "sha256": "a20ff17e42e03424dbe0e2f2e4cee15444c858b2a9e9be913e78a7599ee8a665",
+    "rule_count": 26
+  },
+  "inventory_sha256": "a0d53b240f8978fa8705006f18d2728faebba991aa47f44cc006f16241afeaa9",
+  "scoring": {
+    "risk": "L = likelihood + exposure - 1; I = 1 + floor((impact + criticality - 2) * 2/3); score = L*I",
+    "bands": {
+      "critical": ">=15",
+      "high": "10-14",
+      "medium": "5-9",
+      "low": "1-4"
+    },
+    "compliance_weights": {
+      "low": 1,
+      "medium": 2,
+      "high": 4,
+      "critical": 8
+    }
+  },
+  "hosts": [
+    {
+      "asset": {
+        "id": "golden-01",
+        "address": "10.10.10.22",
+        "os": "Ubuntu Server 24.04 LTS",
+        "role": "web_server",
+        "in_scope": true,
+        "exposure": "public",
+        "criticality": "medium",
+        "data_classification": "public",
+        "services": [
+          "ssh:22",
+          "http:80",
+          "https:443"
+        ],
+        "business_function": "Máy chuẩn đã hardening theo CIS Ubuntu 24.04 L1 (Wazuh L1 96,8%), mốc 100 điểm so sánh các máy khác (lab/baseline_golden.json)",
+        "depends_on": [],
+        "physical_host": null,
+        "zone": "dmz",
+        "vm": {
+          "vcpu": 2,
+          "ram_gb": 2,
+          "disk_gb": 20
+        }
+      },
+      "collection": {
+        "status": "ok",
+        "transport": "ssh",
+        "started_at": "2026-12-09T16:16:56Z",
+        "duration_s": 106.12,
+        "helper_version": "1.4.0",
+        "collected_at": "2026-12-09T16:16:57Z",
+        "errors": [],
+        "sections": {
+          "meta": 0,
+          "os_release": 0,
+          "kernel": 0,
+          "sysctl": 0,
+          "sshd_effective": 0,
+          "sshd_config": 0,
+          "ufw": 0,
+          "nft_chains": 0,
+          "listen": 0,
+          "services": 0,
+          "packages": 0,
+          "apt_upgradable": 0,
+          "apt_meta": 0,
+          "login_defs": 0,
+          "pwquality": 0,
+          "pam_password": 0,
+          "passwd": 0,
+          "passwd_status": 0,
+          "lastlog": 0,
+          "sudoers": 0,
+          "file_perms": 0,
+          "world_writable_etc": 0,
+          "auditd": 0,
+          "journald": 0,
+          "nginx": 0,
+          "postgres": 0,
+          "suid": 0,
+          "secret_files": 0,
+          "cron_root": 0,
+          "systemd_root": 0,
+          "file_caps": 0,
+          "priv_groups": 0,
+          "web_exposed": 0,
+          "ssh_keys_perms": 0,
+          "lynis": 0
+        }
+      },
+      "results": [
+        {
+          "rule_id": "ACC-001",
+          "title": "Tài khoản không hoạt động đã bị khoá",
+          "category": "accounts",
+          "group": "accounts",
+          "severity": "medium",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "accounts.dormant_unlocked": [],
+            "accounts.interactive_users": [
+              "vu"
+            ]
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Khoá hoặc xoá các tài khoản không còn dùng.",
+            "commands": "sudo usermod -L <user> && sudo chage -E 0 <user>     # khoá và cho hết hạn\n# hoặc xoá hẳn:  sudo userdel -r <user>\n",
+            "verify": "sudo passwd -S <user>   (cột thứ 2 phải là L)",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure inactive password lock is configured",
+            "attack": [
+              "T1078.003"
+            ],
+            "other": []
+          },
+          "description": "Có tài khoản người dùng còn mật khẩu hiệu lực nhưng không đăng nhập trong thời gian dài hoặc chưa từng đăng nhập.",
+          "rationale": "Tài khoản bị bỏ quên (nhân viên đã nghỉ, tài khoản thử nghiệm) ít được theo dõi, mật khẩu thường cũ và yếu, là mục tiêu ưa thích để chiếm quyền mà không bị chú ý.\n"
+        },
+        {
+          "rule_id": "ACC-004",
+          "title": "Không có tài khoản trong nhóm tương đương root (docker, lxd, libvirt, disk)",
+          "category": "accounts",
+          "group": "accounts",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "accounts.root_equivalent_members": [],
+            "accounts.priv_group_members": {
+              "lxd": [
+                "vu"
+              ],
+              "sudo": [
+                "vu"
+              ],
+              "adm": [
+                "syslog",
+                "vu"
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Gỡ tài khoản khỏi nhóm; người cần dùng docker/lxd thì cấp qua sudo có ghi log.",
+            "commands": "sudo gpasswd -d <tài_khoản> <nhóm>\n",
+            "verify": "getent group docker lxd libvirt disk",
+            "caution": null
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1611",
+              "T1068"
+            ],
+            "other": []
+          },
+          "description": "Có tài khoản thuộc nhóm cho phép chiếm quyền root mà không cần sudo (docker/lxd/libvirt khi công cụ đang được cài, hoặc nhóm disk).",
+          "rationale": "Thành viên nhóm docker chỉ cần chạy \"docker run -v /:/host\" là đọc/ghi toàn bộ hệ thống tệp với quyền root; lxd tương tự; nhóm disk đọc trực tiếp thiết bị đĩa. Quyền này không hiện trong sudoers nên hay bị bỏ sót khi rà soát.\n"
+        },
+        {
+          "rule_id": "DB-001",
+          "title": "PostgreSQL không dùng phương thức xác thực trust",
+          "category": "database",
+          "group": "services",
+          "severity": "critical",
+          "status": "NOT_APPLICABLE",
+          "message": "Không áp dụng (postgres.present = False)",
+          "evidence": {
+            "policy_reach": {
+              "reach": "management",
+              "label": "chỉ máy quét/kiểm toán tới được",
+              "from": [
+                "auditor-01",
+                "tools-01"
+              ],
+              "flows": [
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                5432
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Thay trust bằng scram-sha-256 và đặt mật khẩu cho các role.",
+            "commands": "sudo -u postgres psql -c \"ALTER ROLE <role> PASSWORD '<mật_khẩu_mạnh>';\"\nsudo sed -i -E 's/\\btrust\\s*$/scram-sha-256/' /etc/postgresql/16/main/pg_hba.conf\nsudo systemctl reload postgresql\n",
+            "verify": "sudo grep -vE '^\\s*(#|$)' /etc/postgresql/16/main/pg_hba.conf",
+            "caution": "Đặt mật khẩu cho role trước khi đổi sang scram-sha-256, nếu không ứng dụng sẽ mất kết nối."
+          },
+          "references": {
+            "cis": "Ensure login via \"host\" TCP/IP Socket is configured correctly (CIS PostgreSQL Benchmark)",
+            "attack": [
+              "T1078",
+              "T1213"
+            ],
+            "other": []
+          },
+          "description": "pg_hba.conf có dòng dùng phương thức trust, cho phép kết nối không cần mật khẩu.",
+          "rationale": "Với trust, ai kết nối được tới cổng PostgreSQL từ dải địa chỉ khai báo đều đăng nhập được với bất kỳ tên người dùng nào, kể cả superuser postgres.\n"
+        },
+        {
+          "rule_id": "DB-002",
+          "title": "PostgreSQL không chấp nhận kết nối từ mọi địa chỉ",
+          "category": "database",
+          "group": "services",
+          "severity": "high",
+          "status": "NOT_APPLICABLE",
+          "message": "Không áp dụng (postgres.present = False)",
+          "evidence": {
+            "policy_reach": {
+              "reach": "management",
+              "label": "chỉ máy quét/kiểm toán tới được",
+              "from": [
+                "auditor-01",
+                "tools-01"
+              ],
+              "flows": [
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                5432
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Chỉ cho phép địa chỉ IP cụ thể của máy ứng dụng (ở lab chỉ cho phép IP 10.10.10.21/32 của web-01).",
+            "commands": "sudo nano /etc/postgresql/16/main/pg_hba.conf\nsudo systemctl reload postgresql\n",
+            "verify": "sudo grep -E '0\\.0\\.0\\.0/0|::/0' /etc/postgresql/16/main/pg_hba.conf || echo OK",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure login via \"host\" TCP/IP Socket is configured correctly (CIS PostgreSQL Benchmark)",
+            "attack": [
+              "T1210",
+              "T1110"
+            ],
+            "other": []
+          },
+          "description": "pg_hba.conf cho phép kết nối mạng từ 0.0.0.0/0, ::/0 hoặc all.",
+          "rationale": "Mở cho mọi địa chỉ đẩy toàn bộ an toàn của CSDL lên mật khẩu, thay vì giới hạn đúng máy ứng dụng."
+        },
+        {
+          "rule_id": "DB-003",
+          "title": "PostgreSQL băm mật khẩu bằng SCRAM-SHA-256",
+          "category": "database",
+          "group": "services",
+          "severity": "medium",
+          "status": "NOT_APPLICABLE",
+          "message": "Không áp dụng (postgres.present = False)",
+          "evidence": {
+            "policy_reach": {
+              "reach": "management",
+              "label": "chỉ máy quét/kiểm toán tới được",
+              "from": [
+                "auditor-01",
+                "tools-01"
+              ],
+              "flows": [
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                5432
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Đặt password_encryption = scram-sha-256 rồi đặt lại mật khẩu các role.",
+            "commands": "sudo sed -i \"s/^#\\?password_encryption.*/password_encryption = scram-sha-256/\" /etc/postgresql/16/main/postgresql.conf\nsudo systemctl reload postgresql\n",
+            "verify": "sudo -u postgres psql -tAc 'SHOW password_encryption'",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure the password encryption is SCRAM-SHA-256 (CIS PostgreSQL Benchmark)",
+            "attack": [
+              "T1110.002"
+            ],
+            "other": []
+          },
+          "description": "password_encryption không phải scram-sha-256 (ví dụ md5).",
+          "rationale": "MD5 của PostgreSQL dễ bị bẻ khoá và cho phép tấn công pass-the-hash."
+        },
+        {
+          "rule_id": "FS-002",
+          "title": "Không có file ai cũng ghi được trong /etc",
+          "category": "filesystem",
+          "group": "os_config",
+          "severity": "medium",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "files.world_writable_etc": []
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Gỡ quyền ghi cho \"others\".",
+            "commands": "sudo chmod o-w <file>\n",
+            "verify": "sudo find /etc -xdev -type f -perm -0002",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure world writable files and directories are secured",
+            "attack": [],
+            "other": []
+          },
+          "description": "Có file cấu hình trong /etc mà mọi người dùng đều sửa được.",
+          "rationale": "File cấu hình ghi được bởi mọi người cho phép người dùng thường thay đổi hành vi dịch vụ chạy quyền root."
+        },
+        {
+          "rule_id": "FS-003",
+          "title": "Không có file SUID/SGID bất thường",
+          "category": "filesystem",
+          "group": "os_config",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "files.suid_unexpected": [],
+            "files.suid_all_count": 21
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Gỡ bit SUID/SGID khỏi chương trình không cần nó; nếu cần thật thì bổ sung vào danh sách ngoại lệ có lý do.",
+            "commands": "sudo chmod u-s,g-s <file>\n",
+            "verify": "sudo find / -xdev -type f -perm /6000 -printf '%m %u %p\\n'",
+            "caution": null
+          },
+          "references": {
+            "cis": "Audit SUID/SGID executables (CIS 7.1.x, mục thủ công)",
+            "attack": [
+              "T1548.001"
+            ],
+            "other": []
+          },
+          "description": "Có file mang bit SUID/SGID ngoài danh sách mặc định của Ubuntu, hoặc là chương trình leo thang được (GTFOBins).",
+          "rationale": "Bit SUID cho chương trình chạy với quyền chủ sở hữu (thường là root). Với các chương trình như find, vim, python, bash…, người dùng thường chỉ cần một lệnh là có shell root.\n"
+        },
+        {
+          "rule_id": "FS-004",
+          "title": "Khoá riêng và tệp chứa bí mật không cho mọi người đọc",
+          "category": "filesystem",
+          "group": "os_config",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "files.secrets_world_readable": []
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Chỉ chủ sở hữu (và nhóm dịch vụ cần thiết) được đọc; xoay vòng khoá/mật khẩu đã lộ.",
+            "commands": "sudo chmod 600 <file>          # hoặc 640 với nhóm dịch vụ\nsudo chown <chủ_sở_hữu>: <file>\n",
+            "verify": "sudo find /opt /srv /var/www /home /etc -xdev -type f -perm -0004 -name '*.env' -o -name '*_ed25519'",
+            "caution": "Khoá/mật khẩu đã từng đọc được bởi mọi người cần được thay mới, không chỉ sửa quyền."
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1552.001",
+              "T1552.004"
+            ],
+            "other": []
+          },
+          "description": "Có khoá riêng (SSH/TLS) hoặc tệp bí mật (.env, .pgpass, credentials…) mà mọi tài khoản trên máy đều đọc được.",
+          "rationale": "Bất kỳ tài khoản dịch vụ nào bị chiếm (vd www-data qua lỗ hổng web) cũng đọc được khoá và mật khẩu, từ đó đăng nhập sang máy khác hoặc vào cơ sở dữ liệu.\n"
+        },
+        {
+          "rule_id": "FS-005",
+          "title": "Không có chương trình mang file capability nguy hiểm",
+          "category": "filesystem",
+          "group": "os_config",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "files.dangerous_caps": []
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Gỡ capability không cần thiết.",
+            "commands": "sudo setcap -r <tệp>\n",
+            "verify": "sudo getcap -r /usr /opt /usr/local 2>/dev/null",
+            "caution": null
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1548.001"
+            ],
+            "other": []
+          },
+          "description": "Có tệp thực thi được gán capability như cap_setuid, cap_sys_admin, cap_dac_override… (tương đương một phần quyền root).",
+          "rationale": "File capability là \"SUID chia nhỏ\" và không hiện khi tìm SUID. Ví dụ python3 có cap_setuid thì người dùng thường gọi os.setuid(0) là thành root.\n"
+        },
+        {
+          "rule_id": "NET-001",
+          "title": "Dịch vụ cơ sở dữ liệu không lắng nghe trên mọi interface",
+          "category": "network_exposure",
+          "group": "open_ports",
+          "severity": "high",
+          "status": "NOT_APPLICABLE",
+          "message": "Không áp dụng (network.db_listening = False)",
+          "evidence": {
+            "policy_reach": {
+              "reach": "management",
+              "label": "chỉ máy quét/kiểm toán tới được",
+              "from": [
+                "auditor-01",
+                "tools-01"
+              ],
+              "flows": [
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                5432
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Giới hạn địa chỉ lắng nghe về localhost và IP nội bộ cần thiết.",
+            "commands": "# PostgreSQL: thay <IP_MAY> bằng IP của máy CSDL (ở lab: 10.10.10.31)\nsudo sed -i \"s/^#\\?listen_addresses.*/listen_addresses = 'localhost,<IP_MAY>'/\" /etc/postgresql/16/main/postgresql.conf\nsudo systemctl restart postgresql\n",
+            "verify": "sudo ss -tlnp | grep 5432",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure database listens only on required interfaces",
+            "attack": [
+              "T1046",
+              "T1210"
+            ],
+            "other": []
+          },
+          "description": "Một dịch vụ CSDL (PostgreSQL, MySQL, Redis, MongoDB…) đang lắng nghe trên 0.0.0.0 hoặc [::].",
+          "rationale": "CSDL lắng nghe mọi interface có thể bị truy cập từ bất kỳ mạng nào máy chủ kết nối tới. Nên chỉ gắn vào localhost và đúng interface mà ứng dụng cần (ở lab là IP của chính máy CSDL).\n"
+        },
+        {
+          "rule_id": "NET-002",
+          "title": "Chỉ các cổng đã khai báo trong inventory được lộ ra mạng",
+          "category": "network_exposure",
+          "group": "open_ports",
+          "severity": "medium",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "exposure.unexpected_tcp_ports": [],
+            "exposure.open_tcp_ports": [
+              22,
+              80
+            ],
+            "exposure.declared_tcp_ports": [
+              22,
+              80,
+              443
+            ]
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Tắt dịch vụ không cần thiết hoặc chặn bằng firewall; nếu dịch vụ hợp lệ thì cập nhật inventory.",
+            "commands": "sudo ss -tlnp                      # tìm tiến trình đang giữ cổng\nsudo systemctl disable --now <dịch_vụ>\n# hoặc chặn: sudo ufw deny <cổng>/tcp\n",
+            "verify": "Chạy lại secaudit, mục NET-002 phải đạt.",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure only approved services are listening on a network interface",
+            "attack": [
+              "T1046"
+            ],
+            "other": []
+          },
+          "description": "Quét từ auditor phát hiện cổng TCP mở không có trong danh sách dịch vụ của tài sản.",
+          "rationale": "Cổng mở ngoài dự kiến là dấu hiệu dịch vụ thừa, cấu hình sai hoặc phần mềm lạ. Đối chiếu với inventory biến danh sách dịch vụ thành một hợp đồng có thể kiểm chứng.\n"
+        },
+        {
+          "rule_id": "NET-003",
+          "title": "Chỉ dịch vụ đã khai báo được lắng nghe trên interface mạng",
+          "category": "network_exposure",
+          "group": "open_ports",
+          "severity": "medium",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "network.undeclared_listening": [],
+            "exposure.declared_tcp_ports": [
+              22,
+              80,
+              443
+            ]
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Tắt dịch vụ không cần thiết hoặc chỉ cho lắng nghe trên 127.0.0.1; nếu hợp lệ thì khai báo trong inventory và network_policy.",
+            "commands": "sudo ss -tlnp\nsudo systemctl disable --now <dịch_vụ>\n",
+            "verify": "sudo ss -tlnp",
+            "caution": null
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1571",
+              "T1046"
+            ],
+            "other": []
+          },
+          "description": "Trên máy có tiến trình lắng nghe cổng TCP trên interface mạng (không phải loopback) mà cổng đó không có trong danh sách dịch vụ khai báo của tài sản. Khác NET-002 (quét từ ngoài, chỉ các cổng cấu hình sẵn), luật này đọc trực tiếp ss trên máy nên thấy được mọi cổng.\n",
+          "rationale": "Dịch vụ lạ là dấu hiệu phần mềm thừa, dịch vụ thử nghiệm bị bỏ quên hoặc cửa hậu; nó nằm ngoài chính sách mạng và ngoài giám sát."
+        },
+        {
+          "rule_id": "OS-001",
+          "title": "Hệ điều hành còn trong vòng đời hỗ trợ",
+          "category": "os",
+          "group": "os_config",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "os.supported": true,
+            "os.pretty_name": "Ubuntu 24.04.5 LTS",
+            "os.kernel": "6.8.0-151-generic"
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Nâng cấp lên bản LTS còn hỗ trợ.",
+            "commands": "sudo do-release-upgrade\n",
+            "verify": "cat /etc/os-release",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure the operating system is a supported release",
+            "attack": [
+              "T1068",
+              "T1190"
+            ],
+            "other": []
+          },
+          "description": "Phiên bản hệ điều hành không nằm trong danh sách được hỗ trợ (policy.supported_os).",
+          "rationale": "Hệ điều hành hết hỗ trợ không còn nhận bản vá bảo mật; mọi lỗ hổng mới đều bị bỏ ngỏ vĩnh viễn."
+        },
+        {
+          "rule_id": "PKG-001",
+          "title": "Không còn bản cập nhật bảo mật chưa cài",
+          "category": "patching",
+          "group": "software",
+          "severity": "medium",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "packages.security_upgradable_count": 0,
+            "packages.security_upgradable": [],
+            "packages.apt_lists_age_days": 3.4
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Cài các bản cập nhật bảo mật.",
+            "commands": "sudo apt-get update\nsudo apt-get upgrade -y\n",
+            "verify": "apt list --upgradable 2>/dev/null | grep -- -security || echo \"Đã cập nhật đủ\"",
+            "caution": "Kết quả phụ thuộc chỉ mục apt trên máy đích (auditor không chạy apt update vì đó là thao tác ghi). Xem bằng chứng packages.apt_lists_age_days để biết độ mới của dữ liệu.\n"
+          },
+          "references": {
+            "cis": "Ensure updates, patches, and additional security software are installed",
+            "attack": [
+              "T1190",
+              "T1068"
+            ],
+            "other": []
+          },
+          "description": "Có gói phần mềm còn bản vá bảo mật (từ kho -security) chưa được cài.",
+          "rationale": "Lỗ hổng đã có bản vá thường cũng đã có mã khai thác công khai; khoảng thời gian chưa vá là cửa sổ tấn công."
+        },
+        {
+          "rule_id": "PKG-002",
+          "title": "Tự động cài bản vá bảo mật (unattended-upgrades) được bật",
+          "category": "patching",
+          "group": "software",
+          "severity": "low",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "packages.unattended_upgrades_enabled": true,
+            "packages.unattended_detail": "gói: có, Unattended-Upgrade \"1\": có, timer apt-daily-upgrade: enabled"
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Cài và bật unattended-upgrades.",
+            "commands": "sudo apt-get install -y unattended-upgrades\nsudo dpkg-reconfigure -f noninteractive unattended-upgrades\n",
+            "verify": "cat /etc/apt/apt.conf.d/20auto-upgrades",
+            "caution": null
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1190"
+            ],
+            "other": []
+          },
+          "description": "unattended-upgrades chưa cài hoặc chưa bật.",
+          "rationale": "Vá tự động rút ngắn cửa sổ tấn công giữa lúc công bố bản vá và lúc quản trị viên kịp xử lý."
+        },
+        {
+          "rule_id": "PRIV-002",
+          "title": "Tác vụ cron chạy bằng root không gọi tệp mà người khác sửa được",
+          "category": "privilege",
+          "group": "accounts",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "cron.root_writable_targets": [],
+            "cron.root_targets_count": 15
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Chuyển script về root:root quyền 755 (thư mục cũng vậy), hoặc chạy tác vụ bằng đúng tài khoản dịch vụ thay vì root.",
+            "commands": "sudo chown root:root <script> && sudo chmod 755 <script>\n",
+            "verify": "sudo stat -c '%a %U:%G %n' <script>",
+            "caution": null
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1053.003"
+            ],
+            "other": []
+          },
+          "description": "Một tác vụ cron chạy với quyền root gọi tệp (hoặc nằm trong thư mục) mà tài khoản không phải root ghi được.",
+          "rationale": "Ai sửa được script thì chạy được lệnh bất kỳ với quyền root ở lần cron chạy kế tiếp: đây là đường leo thang đặc quyền phổ biến từ tài khoản dịch vụ (vd www-data) lên root.\n"
+        },
+        {
+          "rule_id": "PRIV-003",
+          "title": "Dịch vụ systemd chạy bằng root không dùng tệp mà người khác sửa được",
+          "category": "privilege",
+          "group": "accounts",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "systemd.root_writable_exec": []
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Đưa chương trình và unit file về root:root, quyền 755/644; hoặc chạy dịch vụ bằng tài khoản riêng (User=).",
+            "commands": "sudo chown root:root <tệp> && sudo chmod 755 <tệp>\nsudo systemctl daemon-reload\n",
+            "verify": "systemctl show -p User -p ExecStart -p FragmentPath <dịch_vụ>",
+            "caution": null
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1543.002",
+              "T1574.010"
+            ],
+            "other": []
+          },
+          "description": "Một dịch vụ đang bật chạy với quyền root có chương trình ExecStart, unit file hoặc thư mục chứa chúng mà tài khoản không phải root ghi được.",
+          "rationale": "Ai sửa được chương trình hay unit file thì chạy được lệnh bất kỳ với quyền root ở lần dịch vụ khởi động lại (hoặc khi máy khởi động): cùng kiểu leo thang như cron (PRIV-002) nhưng bền vững hơn.\n"
+        },
+        {
+          "rule_id": "SSH-002",
+          "title": "SSH chỉ cho phép xác thực bằng khoá (tắt mật khẩu)",
+          "category": "remote_access",
+          "group": "services",
+          "severity": "medium",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "sshd.passwordauthentication": "no",
+            "sshd.kbdinteractiveauthentication": "no",
+            "sshd.usepam": "yes",
+            "sshd.source": "sshd -T (cấu hình hiệu lực)",
+            "policy_reach": {
+              "reach": "internal",
+              "label": "chỉ máy nội bộ tới được",
+              "from": [
+                "auditor-01",
+                "jump-01",
+                "tools-01"
+              ],
+              "flows": [
+                "F3",
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                22
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Tắt cả PasswordAuthentication và KbdInteractiveAuthentication.",
+            "commands": "printf 'PasswordAuthentication no\\nKbdInteractiveAuthentication no\\n' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf\nsudo sshd -t && sudo systemctl reload ssh\n",
+            "verify": "sudo sshd -T | grep -Ei '^(passwordauthentication|kbdinteractiveauthentication)'",
+            "caution": "File 50-cloud-init.conf trên ảnh cloud thường bật PasswordAuthentication yes; file 00-hardening.conf được đọc trước nên sẽ thắng. Đảm bảo mọi quản trị viên đã có SSH key.\n"
+          },
+          "references": {
+            "cis": "Ensure sshd PasswordAuthentication is disabled",
+            "attack": [
+              "T1110.001",
+              "T1110.003",
+              "T1021.004"
+            ],
+            "other": []
+          },
+          "description": "SSH còn chấp nhận đăng nhập bằng mật khẩu (PasswordAuthentication hoặc KbdInteractiveAuthentication).",
+          "rationale": "Xác thực bằng mật khẩu qua mạng mở đường cho dò mật khẩu (brute force) và password spraying. SSH key không thể đoán và không bị lộ qua phishing thông thường.\n"
+        },
+        {
+          "rule_id": "SSH-005",
+          "title": "SSH tắt chuyển tiếp X11",
+          "category": "remote_access",
+          "group": "services",
+          "severity": "low",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "sshd.x11forwarding": "no",
+            "policy_reach": {
+              "reach": "internal",
+              "label": "chỉ máy nội bộ tới được",
+              "from": [
+                "auditor-01",
+                "jump-01",
+                "tools-01"
+              ],
+              "flows": [
+                "F3",
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                22
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Đặt X11Forwarding no (file sshd_config mặc định của Ubuntu đang để yes).",
+            "commands": "echo 'X11Forwarding no' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf\nsudo sshd -t && sudo systemctl reload ssh\n",
+            "verify": "sudo sshd -T | grep -i '^x11forwarding'",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure sshd X11Forwarding is disabled",
+            "attack": [],
+            "other": []
+          },
+          "description": "X11Forwarding đang bật trên máy chủ.",
+          "rationale": "Máy chủ không có giao diện đồ hoạ không cần X11; bật tính năng này mở rộng bề mặt tấn công vô ích."
+        },
+        {
+          "rule_id": "SSH-007",
+          "title": "SSH không dùng thuật toán mã hoá yếu",
+          "category": "remote_access",
+          "group": "services",
+          "severity": "medium",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "sshd.weak_algorithms": [],
+            "policy_reach": {
+              "reach": "internal",
+              "label": "chỉ máy nội bộ tới được",
+              "from": [
+                "auditor-01",
+                "jump-01",
+                "tools-01"
+              ],
+              "flows": [
+                "F3",
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                22
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Chỉ khai báo các thuật toán hiện đại (mặc định của OpenSSH 9.x đã đạt).",
+            "commands": "# Xoá các dòng Ciphers/MACs/KexAlgorithms tự thêm có thuật toán yếu, hoặc khai báo rõ:\necho 'Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr' | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf\nsudo sshd -t && sudo systemctl reload ssh\n",
+            "verify": "sudo sshd -T | grep -Ei '^(ciphers|macs|kexalgorithms)'",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure sshd Ciphers, MACs and KexAlgorithms are configured",
+            "attack": [
+              "T1557",
+              "T1040"
+            ],
+            "other": []
+          },
+          "description": "SSH còn bật cipher, MAC hoặc thuật toán trao đổi khoá đã lỗi thời (CBC, MD5, SHA-1, -96).",
+          "rationale": "Thuật toán yếu có thể bị tấn công hạ cấp hoặc giải mã, làm mất tính bí mật của phiên quản trị."
+        },
+        {
+          "rule_id": "SSH-008",
+          "title": "Thư mục .ssh và authorized_keys chỉ chủ sở hữu được ghi",
+          "category": "remote_access",
+          "group": "services",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "ssh.key_files_bad_perms": []
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Trả quyền đúng chuẩn cho home (≤755), ~/.ssh (700) và authorized_keys (600), chủ sở hữu là đúng tài khoản.",
+            "commands": "sudo chown -R <user>: /home/<user>/.ssh && sudo chmod 700 /home/<user>/.ssh && sudo chmod 600 /home/<user>/.ssh/authorized_keys\n",
+            "verify": "stat -c '%a %U %n' /home/*/.ssh /home/*/.ssh/authorized_keys",
+            "caution": null
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1098.004"
+            ],
+            "other": []
+          },
+          "description": "Thư mục home, ~/.ssh hoặc authorized_keys của một tài khoản cho người khác ghi, hoặc thuộc sở hữu của tài khoản khác.",
+          "rationale": "Ai ghi được authorized_keys thì thêm khoá của mình và đăng nhập thẳng bằng tài khoản đó (kể cả tài khoản quản trị). sshd StrictModes chặn một phần trường hợp nhưng không phủ thư mục do tài khoản khác sở hữu.\n"
+        },
+        {
+          "rule_id": "SVC-001",
+          "title": "Không chạy dịch vụ truyền rõ (telnet, FTP, rsh, tftp…)",
+          "category": "services",
+          "group": "services",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "services.insecure_present": [],
+            "policy_reach": {
+              "reach": "management",
+              "label": "chỉ máy quét/kiểm toán tới được",
+              "from": [
+                "auditor-01",
+                "tools-01"
+              ],
+              "flows": [
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                23
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Gỡ bỏ các gói dịch vụ truyền rõ, dùng SSH/SFTP thay thế.",
+            "commands": "sudo apt-get purge -y telnetd inetutils-telnetd rsh-server rsh-redone-server tftpd tftpd-hpa atftpd nis talkd\nsudo systemctl disable --now inetd 2>/dev/null || true\n",
+            "verify": "sudo ss -tlnp | grep -E ':(21|23|69|512|513|514)\\b' || echo \"Không còn dịch vụ truyền rõ\"",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure telnet server services are not in use / Ensure ftp server services are not in use",
+            "attack": [
+              "T1040",
+              "T1110"
+            ],
+            "other": []
+          },
+          "description": "Có dịch vụ truyền thông tin đăng nhập ở dạng rõ hoặc không xác thực.",
+          "rationale": "Telnet, FTP, rsh gửi tên đăng nhập và mật khẩu không mã hoá; ai nghe lén được đường truyền đều lấy được thông tin đăng nhập. tftp không có xác thực.\n"
+        },
+        {
+          "rule_id": "WEB-001",
+          "title": "Nginx không tiết lộ phiên bản",
+          "category": "web",
+          "group": "services",
+          "severity": "low",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "nginx.server_tokens_off": true,
+            "nginx.server_tokens": [
+              "off"
+            ],
+            "nginx.version": "nginx/1.24.0 (Ubuntu)",
+            "policy_reach": {
+              "reach": "internet",
+              "label": "lộ ra Internet",
+              "from": [
+                "auditor-01",
+                "internet",
+                "tools-01"
+              ],
+              "flows": [
+                "F1",
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                80,
+                443
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Đặt server_tokens off trong khối http.",
+            "commands": "sudo sed -i 's/^\\s*#\\?\\s*server_tokens.*/\\tserver_tokens off;/' /etc/nginx/nginx.conf\nsudo nginx -t && sudo systemctl reload nginx\n",
+            "verify": "curl -sI http://localhost | grep -i '^server:'",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure server_tokens directive is set to off (CIS NGINX Benchmark)",
+            "attack": [
+              "T1592.002"
+            ],
+            "other": []
+          },
+          "description": "Nginx gửi số phiên bản trong header Server và trang lỗi (server_tokens on).",
+          "rationale": "Lộ phiên bản giúp kẻ tấn công tra ngay lỗ hổng tương ứng, rút ngắn giai đoạn trinh sát."
+        },
+        {
+          "rule_id": "WEB-002",
+          "title": "Nginx không bật liệt kê thư mục (autoindex)",
+          "category": "web",
+          "group": "services",
+          "severity": "medium",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "nginx.autoindex_on": [],
+            "policy_reach": {
+              "reach": "internet",
+              "label": "lộ ra Internet",
+              "from": [
+                "auditor-01",
+                "internet",
+                "tools-01"
+              ],
+              "flows": [
+                "F1",
+                "F4",
+                "F8"
+              ],
+              "ports": [
+                80,
+                443
+              ]
+            }
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Tắt autoindex (mặc định off) ở khối location tương ứng.",
+            "commands": "sudo grep -rn autoindex /etc/nginx/\nsudo sed -i 's/autoindex on;/autoindex off;/' <file>\nsudo nginx -t && sudo systemctl reload nginx\n",
+            "verify": "sudo nginx -T 2>/dev/null | grep -n autoindex",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure directory listing is disabled (CIS NGINX Benchmark)",
+            "attack": [
+              "T1083"
+            ],
+            "other": []
+          },
+          "description": "Nginx có chỉ thị autoindex on, cho phép người truy cập xem danh sách tệp trong thư mục.",
+          "rationale": "Liệt kê thư mục làm lộ tệp sao lưu, tệp cấu hình hoặc dữ liệu xuất mà quản trị viên không định công bố."
+        },
+        {
+          "rule_id": "WEB-003",
+          "title": "Thư mục web không chứa mã nguồn, bản sao lưu hay tệp bí mật",
+          "category": "web",
+          "group": "services",
+          "severity": "high",
+          "status": "PASS",
+          "message": "Đạt yêu cầu",
+          "evidence": {
+            "web.sensitive_files_in_webroot": []
+          },
+          "risk": null,
+          "remediation": {
+            "summary": "Chuyển các tệp này ra ngoài thư mục web; chặn truy cập tệp ẩn và đuôi sao lưu trong nginx.",
+            "commands": "sudo mv <tệp> /root/backup/\n# nginx: location ~ /\\.(git|env|svn) { deny all; }\n",
+            "verify": "curl -s -o /dev/null -w '%{http_code}' http://<máy>/.git/HEAD",
+            "caution": null
+          },
+          "references": {
+            "cis": null,
+            "attack": [
+              "T1213",
+              "T1552.001"
+            ],
+            "other": []
+          },
+          "description": "Trong thư mục web (root của nginx, /var/www, /srv) có .git, tệp sao lưu (.bak, .old, .zip, .sql), .env, khoá riêng…",
+          "rationale": "Tệp nằm trong thư mục web có thể bị tải thẳng qua HTTP: .git lộ toàn bộ mã nguồn và lịch sử (thường có mật khẩu), tệp .sql/.bak lộ dữ liệu, .env lộ thông tin kết nối CSDL/API.\n"
+        },
+        {
+          "rule_id": "WIN-005",
+          "title": "Nhóm Administrators chỉ gồm tài khoản được phê duyệt",
+          "category": "accounts",
+          "group": "accounts",
+          "severity": "high",
+          "status": "NOT_APPLICABLE",
+          "message": "Không áp dụng cho linux",
+          "evidence": {},
+          "risk": null,
+          "remediation": {
+            "summary": "Gỡ tài khoản khỏi nhóm Administrators, vô hiệu hoá nếu không dùng; nếu cần thì thêm vào danh sách phê duyệt (policy.windows_approved_admins).",
+            "commands": "Remove-LocalGroupMember -SID S-1-5-32-544 -Member <user>\nDisable-LocalUser -Name <user>\n",
+            "verify": "Get-LocalGroupMember -SID S-1-5-32-544",
+            "caution": null
+          },
+          "references": {
+            "cis": "Ensure only approved accounts are members of the local Administrators group",
+            "attack": [
+              "T1078.003",
+              "T1098"
+            ],
+            "other": []
+          },
+          "description": "Nhóm Administrators cục bộ có tài khoản đang hoạt động nằm ngoài danh sách được phê duyệt.",
+          "rationale": "Tài khoản quản trị phụ (helpdesk, test...) thường dùng mật khẩu yếu/chung và ít được theo dõi; chiếm được nó là có toàn quyền trên máy và có thể dùng lại thông tin xác thực để di chuyển ngang.\n"
+        }
+      ],
+      "score": {
+        "compliance": 100.0,
+        "pass_rate": 100.0,
+        "coverage": 100.0,
+        "status_counts": {
+          "PASS": 21,
+          "FAIL": 0,
+          "ERROR": 0,
+          "NOT_APPLICABLE": 5
+        },
+        "band_counts": {
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0
+        },
+        "max_risk": null
+      },
+      "sources": {
+        "verification": {
+          "note": "Luật kiểm chứng ngầm (rules/_retired): không tạo phát hiện, không tính điểm; chỉ dùng để hiệu chỉnh check CIS của Wazuh khi có bằng chứng ngược",
+          "results": [
+            {
+              "rule_id": "ACC-002",
+              "title": "Chỉ tài khoản root có UID 0",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "accounts.uid0_non_root": []
+              }
+            },
+            {
+              "rule_id": "ACC-003",
+              "title": "Không có tài khoản mật khẩu rỗng",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "accounts.empty_password": []
+              }
+            },
+            {
+              "rule_id": "FS-001",
+              "title": "Quyền truy cập /etc/shadow và /etc/gshadow chặt chẽ",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "files.shadow_perms_bad": [],
+                "files.perms": {
+                  "/etc/passwd": "644 root:root",
+                  "/etc/shadow": "640 root:shadow",
+                  "/etc/group": "644 root:root",
+                  "/etc/gshadow": "640 root:shadow"
+                }
+              }
+            },
+            {
+              "rule_id": "FW-001",
+              "title": "Firewall trên máy chủ được bật và mặc định chặn chiều vào",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "firewall.active": true,
+                "firewall.detail": "ufw: active, mặc định chiều vào: deny; nftables: ip filter/INPUT, ip6 filter/INPUT (policy drop)",
+                "ufw.status": "active",
+                "ufw.default_incoming": "deny"
+              }
+            },
+            {
+              "rule_id": "LOG-001",
+              "title": "Dịch vụ auditd đang chạy",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "logging.auditd_active": true,
+                "logging.auditd_installed": true,
+                "logging.auditd_state": "active"
+              }
+            },
+            {
+              "rule_id": "LOG-002",
+              "title": "Log hệ thống (journald) được lưu bền vững",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "logging.journald_persistent": true,
+                "logging.journald_storage": "Storage=persistent, /var/log/journal: có"
+              }
+            },
+            {
+              "rule_id": "OS-002",
+              "title": "Bật ngẫu nhiên hoá không gian địa chỉ (ASLR)",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "sysctl.kernel.randomize_va_space": 2
+              }
+            },
+            {
+              "rule_id": "OS-003",
+              "title": "Tắt chuyển tiếp gói IPv4 trên máy không làm router",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "sysctl.net.ipv4.ip_forward": 0
+              }
+            },
+            {
+              "rule_id": "PRIV-001",
+              "title": "Không có người dùng được sudo toàn quyền mà không cần mật khẩu",
+              "status": "FAIL",
+              "message": "sudo.nopasswd_all = ['/etc/sudoers.d/continued: %wheel ALL=(ALL)      NOPASSWD: ALL'] (yêu cầu: rỗng)",
+              "evidence": {
+                "sudo.nopasswd_all": [
+                  "/etc/sudoers.d/continued: %wheel ALL=(ALL)      NOPASSWD: ALL"
+                ]
+              }
+            },
+            {
+              "rule_id": "PWD-001",
+              "title": "Chính sách độ phức tạp mật khẩu yêu cầu tối thiểu 14 ký tự",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "password.pwquality_enabled": true,
+                "password.minlen": 14
+              }
+            },
+            {
+              "rule_id": "PWD-002",
+              "title": "Mật khẩu có thời hạn tối đa 365 ngày",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "password.login_defs_max_days": 365,
+                "password.users_max_days_over_365": []
+              }
+            },
+            {
+              "rule_id": "PWD-003",
+              "title": "Mật khẩu được băm bằng thuật toán mạnh (yescrypt / SHA-512)",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "password.hash_method": "yescrypt"
+              }
+            },
+            {
+              "rule_id": "SSH-001",
+              "title": "SSH không cho phép root đăng nhập trực tiếp",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "sshd.permitrootlogin": "no",
+                "sshd.source": "sshd -T (cấu hình hiệu lực)"
+              }
+            },
+            {
+              "rule_id": "SSH-003",
+              "title": "SSH không cho phép mật khẩu rỗng",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "sshd.permitemptypasswords": "no"
+              }
+            },
+            {
+              "rule_id": "SSH-004",
+              "title": "SSH giới hạn số lần thử xác thực (MaxAuthTries ≤ 4)",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "sshd.maxauthtries": 4
+              }
+            },
+            {
+              "rule_id": "SSH-006",
+              "title": "SSH giới hạn thời gian chờ đăng nhập (LoginGraceTime ≤ 60s)",
+              "status": "PASS",
+              "message": "Đạt yêu cầu",
+              "evidence": {
+                "sshd.logingracetime": 60
+              }
+            }
+          ]
+        },
+        "lynis": {
+          "present": true,
+          "error": null,
+          "version": "3.0.9",
+          "hardening_index": 74,
+          "tests_executed": 268,
+          "warnings": [
+            {
+              "test_id": "FINT-4316",
+              "message": "No AIDE database was found, needed for AIDE functionality",
+              "details": "",
+              "solution": ""
+            }
+          ],
+          "suggestions": [
+            {
+              "test_id": "LYNIS",
+              "message": "This release is more than 4 months old. Check the website or GitHub to see if there is an update available.",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "DEB-0280",
+              "message": "Install libpam-tmpdir to set $TMP and $TMPDIR for PAM sessions",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "DEB-0810",
+              "message": "Install apt-listbugs to display a list of critical bugs prior to each APT installation.",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "DEB-0811",
+              "message": "Install apt-listchanges to display any significant changes prior to any upgrade via APT.",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "DEB-0880",
+              "message": "Install fail2ban to automatically ban hosts that commit multiple authentication errors.",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "BOOT-5264",
+              "message": "Consider hardening system services",
+              "details": "Run '/usr/bin/systemd-analyze security SERVICE' for each service",
+              "solution": ""
+            },
+            {
+              "test_id": "AUTH-9222",
+              "message": "Check your /etc/group file and correct any inconsistencies",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "AUTH-9229",
+              "message": "Check PAM configuration, add rounds if applicable and expire passwords to encrypt with new values",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "AUTH-9230",
+              "message": "Configure password hashing rounds in /etc/login.defs",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "AUTH-9286",
+              "message": "Configure minimum password age in /etc/login.defs",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "AUTH-9328",
+              "message": "Default umask in /etc/login.defs could be more strict like 027",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "FILE-6362",
+              "message": "Set the sticky bit on /tmp, to prevent users deleting (by other owned) files in the /tmp directory.",
+              "details": "/tmp",
+              "solution": "text:Set sticky bit"
+            },
+            {
+              "test_id": "USB-1000",
+              "message": "Disable drivers like USB storage when not used, to prevent unauthorized storage or data theft",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "NAME-4028",
+              "message": "Check DNS configuration for the dns domain name",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "PKGS-7346",
+              "message": "Purge old/removed packages (1 found) with aptitude purge or dpkg --purge command. This will cleanup old configuration files, cron jobs and startup scripts.",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "PKGS-7370",
+              "message": "Install debsums utility for the verification of packages with known good database.",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "PKGS-7394",
+              "message": "Install package apt-show-versions for patch management purposes",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "NETW-3200",
+              "message": "Determine if protocol 'dccp' is really needed on this system",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "NETW-3200",
+              "message": "Determine if protocol 'sctp' is really needed on this system",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "NETW-3200",
+              "message": "Determine if protocol 'rds' is really needed on this system",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "NETW-3200",
+              "message": "Determine if protocol 'tipc' is really needed on this system",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "FIRE-4513",
+              "message": "Check iptables rules to see which rules are currently not used",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "HTTP-6710",
+              "message": "Add HTTPS to nginx virtual hosts for enhanced protection of sensitive data and privacy",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "SSH-7408",
+              "message": "Consider hardening SSH configuration",
+              "details": "AllowTcpForwarding (set YES to NO)",
+              "solution": ""
+            },
+            {
+              "test_id": "SSH-7408",
+              "message": "Consider hardening SSH configuration",
+              "details": "ClientAliveCountMax (set 3 to 2)",
+              "solution": ""
+            },
+            {
+              "test_id": "SSH-7408",
+              "message": "Consider hardening SSH configuration",
+              "details": "LogLevel (set INFO to VERBOSE)",
+              "solution": ""
+            },
+            {
+              "test_id": "SSH-7408",
+              "message": "Consider hardening SSH configuration",
+              "details": "MaxAuthTries (set 4 to 3)",
+              "solution": ""
+            },
+            {
+              "test_id": "SSH-7408",
+              "message": "Consider hardening SSH configuration",
+              "details": "MaxSessions (set 10 to 2)",
+              "solution": ""
+            },
+            {
+              "test_id": "SSH-7408",
+              "message": "Consider hardening SSH configuration",
+              "details": "Port (set 22 to )",
+              "solution": ""
+            },
+            {
+              "test_id": "SSH-7408",
+              "message": "Consider hardening SSH configuration",
+              "details": "TCPKeepAlive (set YES to NO)",
+              "solution": ""
+            },
+            {
+              "test_id": "SSH-7408",
+              "message": "Consider hardening SSH configuration",
+              "details": "AllowAgentForwarding (set YES to NO)",
+              "solution": ""
+            },
+            {
+              "test_id": "LOGG-2154",
+              "message": "Enable logging to an external logging host for archiving purposes and additional protection",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "LOGG-2190",
+              "message": "Check what deleted files are still in use and why.",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "BANN-7126",
+              "message": "Add a legal banner to /etc/issue, to warn unauthorized users",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "BANN-7130",
+              "message": "Add legal banner to /etc/issue.net, to warn unauthorized users",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "ACCT-9622",
+              "message": "Enable process accounting",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "ACCT-9626",
+              "message": "Enable sysstat to collect accounting (disabled)",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "ACCT-9630",
+              "message": "Audit daemon is enabled with an empty ruleset. Disable the daemon or define rules",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "FINT-4402",
+              "message": "Use SHA256 or SHA512 to create checksums in AIDE",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "TOOL-5002",
+              "message": "Determine if automation tools are present for system management",
+              "details": "",
+              "solution": ""
+            },
+            {
+              "test_id": "FILE-7524",
+              "message": "Consider restricting file permissions",
+              "details": "See screen output or log file",
+              "solution": "text:Use chmod to change file permissions"
+            },
+            {
+              "test_id": "KRNL-6000",
+              "message": "One or more sysctl values differ from the scan profile and could be tweaked",
+              "details": "",
+              "solution": "Change sysctl value or disable test (skip-test=KRNL-6000:<sysctl-key>)"
+            },
+            {
+              "test_id": "HRDN-7230",
+              "message": "Harden the system by installing at least one malware scanner, to perform periodic file system scans",
+              "details": "",
+              "solution": "Install a tool like rkhunter, chkrootkit, OSSEC"
+            }
+          ]
+        },
+        "wazuh": {
+          "present": true,
+          "agent_id": "005",
+          "agent_name": "golden-01",
+          "agent_status": "active",
+          "os": "Ubuntu 24.04.5 LTS",
+          "policies": [
+            {
+              "policy_id": "cis_ubuntu24-04",
+              "name": "CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0.",
+              "score": 78,
+              "pass": 211,
+              "fail": 58,
+              "not_applicable": 10,
+              "end_scan": "2026-12-09T16:04:03+00:00"
+            }
+          ],
+          "counts": {
+            "passed": 206,
+            "failed": 48,
+            "not_applicable": 25
+          },
+          "failed": [
+            {
+              "id": "WZ-35539",
+              "title": "Ensure all AppArmor Profiles are enforcing.",
+              "cis": "1.3.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-040",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1068"
+              ],
+              "severity_source": "AppArmor giới hạn thiệt hại khi một dịch vụ bị chiếm",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35601",
+              "title": "Ensure at is restricted to authorized users.",
+              "cis": "2.4.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-102",
+              "level1": true,
+              "severity": "medium",
+              "attack": [
+                "T1548.003"
+              ],
+              "severity_source": "file nhóm",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35623",
+              "title": "Ensure ufw loopback traffic is configured.",
+              "cis": "4.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-124",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1046"
+              ],
+              "severity_source": "Lưu lượng loopback giả mạo đi qua tường lửa",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35624",
+              "title": "Ensure ufw default deny firewall policy.",
+              "cis": "4.2.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-125",
+              "level1": true,
+              "severity": "high",
+              "attack": [
+                "T1046"
+              ],
+              "severity_source": "file nhóm",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35647",
+              "title": "Ensure sshd DisableForwarding is enabled.",
+              "cis": "5.1.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-148",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1021.004"
+              ],
+              "severity_source": "Chuyển tiếp qua SSH cho phép đào hầm vào mạng nội bộ",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              },
+              "policy_reach": {
+                "reach": "internal",
+                "label": "chỉ máy nội bộ tới được",
+                "from": [
+                  "auditor-01",
+                  "jump-01",
+                  "tools-01"
+                ],
+                "flows": [
+                  "F3",
+                  "F4",
+                  "F8"
+                ],
+                "ports": [
+                  22
+                ]
+              }
+            },
+            {
+              "id": "WZ-35664",
+              "title": "Ensure sudo log file exists.",
+              "cis": "5.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-165",
+              "level1": true,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "file nhóm",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35665",
+              "title": "Ensure users must provide password for privilege escalation.",
+              "cis": "5.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-166",
+              "level1": true,
+              "severity": "high",
+              "attack": [
+                "T1548.003"
+              ],
+              "severity_source": "sudo NOPASSWD cho phép leo quyền",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35675",
+              "title": "Ensure pam_pwhistory module is enabled.",
+              "cis": "5.3.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-176",
+              "level1": true,
+              "severity": "medium",
+              "attack": [
+                "T1110"
+              ],
+              "severity_source": "file nhóm",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35678",
+              "title": "Ensure password failed attempts lockout includes root account.",
+              "cis": "5.3.3.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-179",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1110"
+              ],
+              "severity_source": "Chính sách khoá/độ phức tạp mật khẩu: chống dò mật khẩu",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35681",
+              "title": "Ensure password complexity is configured.",
+              "cis": "5.3.3.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-182",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1110"
+              ],
+              "severity_source": "Chính sách khoá/độ phức tạp mật khẩu: chống dò mật khẩu",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35701",
+              "title": "Ensure group root is the only GID 0 group.",
+              "cis": "5.4.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-202",
+              "level1": true,
+              "severity": "high",
+              "attack": [
+                "T1078.003"
+              ],
+              "severity_source": "file nhóm",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35720",
+              "title": "Ensure rsyslog is configured to send logs to a remote log host.",
+              "cis": "6.1.3.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-221",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Gửi log ra máy tập trung: kẻ tấn công không xoá được dấu vết",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35722",
+              "title": "Ensure access to all logfiles has been configured.",
+              "cis": "6.1.4.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-223",
+              "level1": true,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "file nhóm",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35731",
+              "title": "Ensure changes to system administration scope (sudoers) is collected.",
+              "cis": "6.2.3.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-232",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Luật audit cho thao tác đặc quyền/tài khoản/đăng nhập: dấu vết then chốt khi điều tra",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35732",
+              "title": "Ensure actions as another user are always logged.",
+              "cis": "6.2.3.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-233",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Luật audit cho thao tác đặc quyền/tài khoản/đăng nhập: dấu vết then chốt khi điều tra",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35733",
+              "title": "Ensure events that modify the sudo log file are collected.",
+              "cis": "6.2.3.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-234",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Luật audit cho thao tác đặc quyền/tài khoản/đăng nhập: dấu vết then chốt khi điều tra",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35737",
+              "title": "Ensure events that modify user/group information are collected.",
+              "cis": "6.2.3.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-238",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Luật audit cho thao tác đặc quyền/tài khoản/đăng nhập: dấu vết then chốt khi điều tra",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35740",
+              "title": "Ensure session initiation information is collected.",
+              "cis": "6.2.3.11",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-241",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Luật audit cho thao tác đặc quyền/tài khoản/đăng nhập: dấu vết then chốt khi điều tra",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35741",
+              "title": "Ensure login and logout events are collected.",
+              "cis": "6.2.3.12",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-242",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Luật audit cho thao tác đặc quyền/tài khoản/đăng nhập: dấu vết then chốt khi điều tra",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35748",
+              "title": "Ensure kernel module loading unloading and modification is collected.",
+              "cis": "6.2.3.19",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-249",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Luật audit cho thao tác đặc quyền/tài khoản/đăng nhập: dấu vết then chốt khi điều tra",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35749",
+              "title": "Ensure the audit configuration is immutable.",
+              "cis": "6.2.3.20",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-250",
+              "level1": false,
+              "severity": "medium",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Luật audit cho thao tác đặc quyền/tài khoản/đăng nhập: dấu vết then chốt khi điều tra",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35776",
+              "title": "Ensure no duplicate GIDs exist.",
+              "cis": "7.2.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-277",
+              "level1": true,
+              "severity": "medium",
+              "attack": [
+                "T1078.003"
+              ],
+              "severity_source": "file nhóm",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              }
+            },
+            {
+              "id": "WZ-35509",
+              "title": "Ensure unused filesystems kernel modules are not available.",
+              "cis": "1.1.1.10",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-010",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1222.002"
+              ],
+              "severity_source": "Mô-đun hệ thống tệp ít dùng; giảm bề mặt tấn công nhân, khó khai thác từ xa",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35589",
+              "title": "Ensure systemd-timesyncd is enabled and running.",
+              "cis": "2.3.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-090",
+              "level1": true,
+              "severity": "low",
+              "attack": [
+                "T1210"
+              ],
+              "severity_source": "file nhóm",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35619",
+              "title": "Ensure a single firewall configuration utility is in use.",
+              "cis": "4.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-120",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1046"
+              ],
+              "severity_source": "Kiểm tra cho công cụ tường lửa thay thế (nftables/iptables)",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35695",
+              "title": "Ensure minimum password days is configured.",
+              "cis": "5.4.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-196",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1078.003"
+              ],
+              "severity_source": "Vệ sinh tài khoản, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35708",
+              "title": "Ensure journald log file rotation is configured.",
+              "cis": "6.1.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-209",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Cấu hình journald/rsyslog phụ",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35710",
+              "title": "Ensure systemd-journal-upload authentication is configured.",
+              "cis": "6.1.2.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-211",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Cấu hình journald/rsyslog phụ",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35725",
+              "title": "Ensure auditing for processes that start prior to auditd is enabled.",
+              "cis": "6.2.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-226",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35726",
+              "title": "Ensure audit_backlog_limit is sufficient.",
+              "cis": "6.2.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-227",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35728",
+              "title": "Ensure audit logs are not automatically deleted.",
+              "cis": "6.2.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-229",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35729",
+              "title": "Ensure system is disabled when audit logs are full.",
+              "cis": "6.2.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-230",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35730",
+              "title": "Ensure system warns when audit logs are low on space.",
+              "cis": "6.2.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-231",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35734",
+              "title": "Ensure events that modify date and time information are collected.",
+              "cis": "6.2.3.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-235",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35735",
+              "title": "Ensure events that modify the system's network environment are collected.",
+              "cis": "6.2.3.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-236",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35736",
+              "title": "Ensure unsuccessful file access attempts are collected.",
+              "cis": "6.2.3.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-237",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35738",
+              "title": "Ensure discretionary access control permission modification events are collected.",
+              "cis": "6.2.3.9",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-239",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35739",
+              "title": "Ensure successful file system mounts are collected.",
+              "cis": "6.2.3.10",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-240",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35742",
+              "title": "Ensure file deletion events by users are collected.",
+              "cis": "6.2.3.13",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-243",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35743",
+              "title": "Ensure events that modify the system's Mandatory Access Controls are collected.",
+              "cis": "6.2.3.14",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-244",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35744",
+              "title": "Ensure successful and unsuccessful attempts to use the chcon command are collected.",
+              "cis": "6.2.3.15",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-245",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35745",
+              "title": "Ensure successful and unsuccessful attempts to use the setfacl command are collected.",
+              "cis": "6.2.3.16",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-246",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35746",
+              "title": "Ensure successful and unsuccessful attempts to use the chacl command are collected.",
+              "cis": "6.2.3.17",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-247",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35747",
+              "title": "Ensure successful and unsuccessful attempts to use the usermod command are collected.",
+              "cis": "6.2.3.18",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-248",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35750",
+              "title": "Ensure the running and on disk configuration is the same.",
+              "cis": "6.2.3.21",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-251",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35752",
+              "title": "Ensure audit configuration files mode is configured.",
+              "cis": "6.2.4.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-253",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35755",
+              "title": "Ensure audit tools mode is configured.",
+              "cis": "6.2.4.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-256",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            },
+            {
+              "id": "WZ-35760",
+              "title": "Ensure cryptographic mechanisms are used to protect the integrity of audit tools.",
+              "cis": "6.3.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-261",
+              "level1": false,
+              "severity": "low",
+              "attack": [
+                "T1685.006"
+              ],
+              "severity_source": "Chi tiết cấu hình audit, tác động gián tiếp",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              }
+            }
+          ],
+          "passed": [
+            {
+              "id": "WZ-35500",
+              "title": "Ensure mounting of cramfs filesystems is disabled.",
+              "cis": "1.1.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-001",
+              "level1": true
+            },
+            {
+              "id": "WZ-35501",
+              "title": "Ensure freevxfs kernel module is not available.",
+              "cis": "1.1.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-002",
+              "level1": true
+            },
+            {
+              "id": "WZ-35502",
+              "title": "Ensure hfs kernel module is not available.",
+              "cis": "1.1.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-003",
+              "level1": true
+            },
+            {
+              "id": "WZ-35503",
+              "title": "Ensure hfsplus kernel module is not available.",
+              "cis": "1.1.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-004",
+              "level1": true
+            },
+            {
+              "id": "WZ-35504",
+              "title": "Ensure jffs2 kernel module is not available.",
+              "cis": "1.1.1.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-005",
+              "level1": true
+            },
+            {
+              "id": "WZ-35505",
+              "title": "Ensure overlayfs kernel module is not available.",
+              "cis": "1.1.1.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-006",
+              "level1": false
+            },
+            {
+              "id": "WZ-35506",
+              "title": "Ensure squashfs kernel module is not available.",
+              "cis": "1.1.1.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-007",
+              "level1": false
+            },
+            {
+              "id": "WZ-35507",
+              "title": "Ensure udf kernel module is not available.",
+              "cis": "1.1.1.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-008",
+              "level1": false
+            },
+            {
+              "id": "WZ-35508",
+              "title": "Ensure usb-storage kernel module is not available.",
+              "cis": "1.1.1.9",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-009",
+              "level1": true
+            },
+            {
+              "id": "WZ-35510",
+              "title": "Ensure /tmp is a separate partition.",
+              "cis": "1.1.2.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-011",
+              "level1": true
+            },
+            {
+              "id": "WZ-35511",
+              "title": "Ensure nodev option set on /tmp partition.",
+              "cis": "1.1.2.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-012",
+              "level1": true
+            },
+            {
+              "id": "WZ-35512",
+              "title": "Ensure nosuid option set on /tmp partition.",
+              "cis": "1.1.2.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-013",
+              "level1": true
+            },
+            {
+              "id": "WZ-35513",
+              "title": "Ensure noexec option set on /tmp partition.",
+              "cis": "1.1.2.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-014",
+              "level1": true
+            },
+            {
+              "id": "WZ-35514",
+              "title": "Ensure /dev/shm is a separate partition.",
+              "cis": "1.1.2.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-015",
+              "level1": true
+            },
+            {
+              "id": "WZ-35515",
+              "title": "Ensure nodev option set on /dev/shm partition.",
+              "cis": "1.1.2.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-016",
+              "level1": true
+            },
+            {
+              "id": "WZ-35516",
+              "title": "Ensure nosuid option set on /dev/shm partition.",
+              "cis": "1.1.2.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-017",
+              "level1": true
+            },
+            {
+              "id": "WZ-35517",
+              "title": "Ensure noexec option set on /dev/shm partition.",
+              "cis": "1.1.2.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-018",
+              "level1": true
+            },
+            {
+              "id": "WZ-35518",
+              "title": "Ensure separate partition exists for /home.",
+              "cis": "1.1.2.3.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-019",
+              "level1": false
+            },
+            {
+              "id": "WZ-35519",
+              "title": "Ensure nodev option set on /home partition.",
+              "cis": "1.1.2.3.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-020",
+              "level1": true
+            },
+            {
+              "id": "WZ-35520",
+              "title": "Ensure nosuid option set on /home partition.",
+              "cis": "1.1.2.3.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-021",
+              "level1": true
+            },
+            {
+              "id": "WZ-35521",
+              "title": "Ensure separate partition exists for /var.",
+              "cis": "1.1.2.4.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-022",
+              "level1": false
+            },
+            {
+              "id": "WZ-35522",
+              "title": "Ensure nodev option set on /var partition.",
+              "cis": "1.1.2.4.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-023",
+              "level1": true
+            },
+            {
+              "id": "WZ-35523",
+              "title": "Ensure nosuid option set on /var partition.",
+              "cis": "1.1.2.4.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-024",
+              "level1": true
+            },
+            {
+              "id": "WZ-35524",
+              "title": "Ensure separate partition exists for /var/tmp.",
+              "cis": "1.1.2.5.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-025",
+              "level1": false
+            },
+            {
+              "id": "WZ-35525",
+              "title": "Ensure nodev option set on /var/tmp partition.",
+              "cis": "1.1.2.5.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-026",
+              "level1": true
+            },
+            {
+              "id": "WZ-35526",
+              "title": "Ensure nosuid option set on /var/tmp partition.",
+              "cis": "1.1.2.5.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-027",
+              "level1": true
+            },
+            {
+              "id": "WZ-35527",
+              "title": "Ensure noexec option set on /var/tmp partition.",
+              "cis": "1.1.2.5.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-028",
+              "level1": true
+            },
+            {
+              "id": "WZ-35528",
+              "title": "Ensure separate partition exists for /var/log.",
+              "cis": "1.1.2.6.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-029",
+              "level1": false
+            },
+            {
+              "id": "WZ-35529",
+              "title": "Ensure nodev option set on /var/log partition.",
+              "cis": "1.1.2.6.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-030",
+              "level1": true
+            },
+            {
+              "id": "WZ-35530",
+              "title": "Ensure nosuid option set on /var/log partition.",
+              "cis": "1.1.2.6.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-031",
+              "level1": true
+            },
+            {
+              "id": "WZ-35531",
+              "title": "Ensure noexec option set on /var/log partition.",
+              "cis": "1.1.2.6.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-032",
+              "level1": true
+            },
+            {
+              "id": "WZ-35532",
+              "title": "Ensure separate partition exists for /var/log/audit.",
+              "cis": "1.1.2.7.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-033",
+              "level1": false
+            },
+            {
+              "id": "WZ-35533",
+              "title": "Ensure nodev option set on /var/log/audit partition.",
+              "cis": "1.1.2.7.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-034",
+              "level1": true
+            },
+            {
+              "id": "WZ-35534",
+              "title": "Ensure nosuid option set on /var/log/audit partition.",
+              "cis": "1.1.2.7.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-035",
+              "level1": true
+            },
+            {
+              "id": "WZ-35535",
+              "title": "Ensure noexec option set on /var/log/audit partition.",
+              "cis": "1.1.2.7.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-036",
+              "level1": true
+            },
+            {
+              "id": "WZ-35536",
+              "title": "Ensure AppArmor is installed.",
+              "cis": "1.3.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-037",
+              "level1": true
+            },
+            {
+              "id": "WZ-35537",
+              "title": "Ensure AppArmor is enabled in the bootloader configuration.",
+              "cis": "1.3.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-038",
+              "level1": true
+            },
+            {
+              "id": "WZ-35538",
+              "title": "Ensure all AppArmor Profiles are in enforce or complain mode.",
+              "cis": "1.3.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-039",
+              "level1": false
+            },
+            {
+              "id": "WZ-35540",
+              "title": "Ensure bootloader password is set.",
+              "cis": "1.4.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-041",
+              "level1": true
+            },
+            {
+              "id": "WZ-35541",
+              "title": "Ensure access to bootloader config is configured.",
+              "cis": "1.4.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-042",
+              "level1": true
+            },
+            {
+              "id": "WZ-35542",
+              "title": "Ensure address space layout randomization is enabled.",
+              "cis": "1.5.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-043",
+              "level1": true
+            },
+            {
+              "id": "WZ-35543",
+              "title": "Ensure core dumps are restricted.",
+              "cis": "1.5.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-044",
+              "level1": true
+            },
+            {
+              "id": "WZ-35544",
+              "title": "Ensure prelink is not installed.",
+              "cis": "1.5.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-045",
+              "level1": true
+            },
+            {
+              "id": "WZ-35545",
+              "title": "Ensure Automatic Error Reporting is not enabled.",
+              "cis": "1.5.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-046",
+              "level1": true
+            },
+            {
+              "id": "WZ-35546",
+              "title": "Ensure message of the day is configured properly.",
+              "cis": "1.6.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-047",
+              "level1": true
+            },
+            {
+              "id": "WZ-35547",
+              "title": "Ensure local login warning banner is configured properly.",
+              "cis": "1.6.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-048",
+              "level1": true
+            },
+            {
+              "id": "WZ-35548",
+              "title": "Ensure remote login warning banner is configured properly.",
+              "cis": "1.6.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-049",
+              "level1": true
+            },
+            {
+              "id": "WZ-35549",
+              "title": "Ensure access to /etc/motd is configured.",
+              "cis": "1.6.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-050",
+              "level1": true
+            },
+            {
+              "id": "WZ-35550",
+              "title": "Ensure access to /etc/issue is configured.",
+              "cis": "1.6.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-051",
+              "level1": true
+            },
+            {
+              "id": "WZ-35551",
+              "title": "Ensure access to /etc/issue.net is configured.",
+              "cis": "1.6.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-052",
+              "level1": true
+            },
+            {
+              "id": "WZ-35552",
+              "title": "Ensure GDM is removed.",
+              "cis": "1.7.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-053",
+              "level1": false
+            },
+            {
+              "id": "WZ-35560",
+              "title": "Ensure XDMCP is not enabled.",
+              "cis": "1.7.10",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-061",
+              "level1": true
+            },
+            {
+              "id": "WZ-35561",
+              "title": "Ensure autofs services are not in use.",
+              "cis": "2.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-062",
+              "level1": true
+            },
+            {
+              "id": "WZ-35562",
+              "title": "Ensure avahi daemon services are not in use.",
+              "cis": "2.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-063",
+              "level1": true
+            },
+            {
+              "id": "WZ-35563",
+              "title": "Ensure dhcp server services are not in use.",
+              "cis": "2.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-064",
+              "level1": true
+            },
+            {
+              "id": "WZ-35564",
+              "title": "Ensure dns server services are not in use.",
+              "cis": "2.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-065",
+              "level1": true
+            },
+            {
+              "id": "WZ-35565",
+              "title": "Ensure dnsmasq services are not in use.",
+              "cis": "2.1.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-066",
+              "level1": true
+            },
+            {
+              "id": "WZ-35566",
+              "title": "Ensure ftp server services are not in use.",
+              "cis": "2.1.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-067",
+              "level1": true
+            },
+            {
+              "id": "WZ-35567",
+              "title": "Ensure ldap server services are not in use.",
+              "cis": "2.1.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-068",
+              "level1": true
+            },
+            {
+              "id": "WZ-35568",
+              "title": "Ensure message access server services are not in use.",
+              "cis": "2.1.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-069",
+              "level1": true
+            },
+            {
+              "id": "WZ-35569",
+              "title": "Ensure network file system services are not in use.",
+              "cis": "2.1.9",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-070",
+              "level1": true
+            },
+            {
+              "id": "WZ-35570",
+              "title": "Ensure nis server services are not in use.",
+              "cis": "2.1.10",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-071",
+              "level1": true
+            },
+            {
+              "id": "WZ-35571",
+              "title": "Ensure print server services are not in use.",
+              "cis": "2.1.11",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-072",
+              "level1": true
+            },
+            {
+              "id": "WZ-35572",
+              "title": "Ensure rpcbind services are not in use.",
+              "cis": "2.1.12",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-073",
+              "level1": true
+            },
+            {
+              "id": "WZ-35573",
+              "title": "Ensure rsync services are not in use.",
+              "cis": "2.1.13",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-074",
+              "level1": true
+            },
+            {
+              "id": "WZ-35574",
+              "title": "Ensure samba file server services are not in use.",
+              "cis": "2.1.14",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-075",
+              "level1": true
+            },
+            {
+              "id": "WZ-35575",
+              "title": "Ensure snmp services are not in use.",
+              "cis": "2.1.15",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-076",
+              "level1": true
+            },
+            {
+              "id": "WZ-35576",
+              "title": "Ensure tftp server services are not in use.",
+              "cis": "2.1.16",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-077",
+              "level1": true
+            },
+            {
+              "id": "WZ-35577",
+              "title": "Ensure web proxy server services are not in use.",
+              "cis": "2.1.17",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-078",
+              "level1": true
+            },
+            {
+              "id": "WZ-35578",
+              "title": "Ensure web server services are not in use.",
+              "cis": "2.1.18",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-079",
+              "level1": true
+            },
+            {
+              "id": "WZ-35579",
+              "title": "Ensure xinetd services are not in use.",
+              "cis": "2.1.19",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-080",
+              "level1": true
+            },
+            {
+              "id": "WZ-35580",
+              "title": "Ensure X window server services are not in use.",
+              "cis": "2.1.20",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-081",
+              "level1": false
+            },
+            {
+              "id": "WZ-35581",
+              "title": "Ensure mail transfer agent is configured for local-only mode.",
+              "cis": "2.1.21",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-082",
+              "level1": true
+            },
+            {
+              "id": "WZ-35582",
+              "title": "Ensure NIS Client is not installed.",
+              "cis": "2.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-083",
+              "level1": true
+            },
+            {
+              "id": "WZ-35583",
+              "title": "Ensure rsh client is not installed.",
+              "cis": "2.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-084",
+              "level1": true
+            },
+            {
+              "id": "WZ-35584",
+              "title": "Ensure talk client is not installed.",
+              "cis": "2.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-085",
+              "level1": true
+            },
+            {
+              "id": "WZ-35585",
+              "title": "Ensure telnet client is not installed.",
+              "cis": "2.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-086",
+              "level1": true
+            },
+            {
+              "id": "WZ-35586",
+              "title": "Ensure ldap client is not installed.",
+              "cis": "2.2.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-087",
+              "level1": true
+            },
+            {
+              "id": "WZ-35587",
+              "title": "Ensure ftp client is not installed.",
+              "cis": "2.2.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-088",
+              "level1": true
+            },
+            {
+              "id": "WZ-35588",
+              "title": "Ensure systemd-timesyncd configured with authorized timeserver.",
+              "cis": "2.3.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-089",
+              "level1": true
+            },
+            {
+              "id": "WZ-35590",
+              "title": "Ensure chrony is configured with authorized timeserver.",
+              "cis": "2.3.3.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-091",
+              "level1": true
+            },
+            {
+              "id": "WZ-35591",
+              "title": "Ensure chrony is running as user _chrony.",
+              "cis": "2.3.3.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-092",
+              "level1": true
+            },
+            {
+              "id": "WZ-35592",
+              "title": "Ensure chrony is enabled and running.",
+              "cis": "2.3.3.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-093",
+              "level1": true
+            },
+            {
+              "id": "WZ-35593",
+              "title": "Ensure cron daemon is enabled and active.",
+              "cis": "2.4.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-094",
+              "level1": true
+            },
+            {
+              "id": "WZ-35594",
+              "title": "Ensure permissions on /etc/crontab are configured.",
+              "cis": "2.4.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-095",
+              "level1": true
+            },
+            {
+              "id": "WZ-35595",
+              "title": "Ensure permissions on /etc/cron.hourly are configured.",
+              "cis": "2.4.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-096",
+              "level1": true
+            },
+            {
+              "id": "WZ-35596",
+              "title": "Ensure permissions on /etc/cron.daily are configured.",
+              "cis": "2.4.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-097",
+              "level1": true
+            },
+            {
+              "id": "WZ-35597",
+              "title": "Ensure permissions on /etc/cron.weekly are configured.",
+              "cis": "2.4.1.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-098",
+              "level1": true
+            },
+            {
+              "id": "WZ-35598",
+              "title": "Ensure permissions on /etc/cron.monthly are configured.",
+              "cis": "2.4.1.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-099",
+              "level1": true
+            },
+            {
+              "id": "WZ-35599",
+              "title": "Ensure permissions on /etc/cron.d are configured.",
+              "cis": "2.4.1.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-100",
+              "level1": true
+            },
+            {
+              "id": "WZ-35600",
+              "title": "Ensure crontab is restricted to authorized users.",
+              "cis": "2.4.1.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-101",
+              "level1": true
+            },
+            {
+              "id": "WZ-35603",
+              "title": "Ensure bluetooth services are not in use.",
+              "cis": "3.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-104",
+              "level1": true
+            },
+            {
+              "id": "WZ-35604",
+              "title": "Ensure dccp kernel module is not available.",
+              "cis": "3.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-105",
+              "level1": true
+            },
+            {
+              "id": "WZ-35605",
+              "title": "Ensure tipc kernel module is not available.",
+              "cis": "3.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-106",
+              "level1": true
+            },
+            {
+              "id": "WZ-35606",
+              "title": "Ensure rds kernel module is not available.",
+              "cis": "3.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-107",
+              "level1": true
+            },
+            {
+              "id": "WZ-35607",
+              "title": "Ensure sctp kernel module is not available.",
+              "cis": "3.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-108",
+              "level1": true
+            },
+            {
+              "id": "WZ-35608",
+              "title": "Ensure ip forwarding is disabled.",
+              "cis": "3.3.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-109",
+              "level1": true
+            },
+            {
+              "id": "WZ-35609",
+              "title": "Ensure packet redirect sending is disabled.",
+              "cis": "3.3.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-110",
+              "level1": true
+            },
+            {
+              "id": "WZ-35610",
+              "title": "Ensure bogus icmp responses are ignored.",
+              "cis": "3.3.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-111",
+              "level1": true
+            },
+            {
+              "id": "WZ-35611",
+              "title": "Ensure broadcast icmp requests are ignored.",
+              "cis": "3.3.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-112",
+              "level1": true
+            },
+            {
+              "id": "WZ-35612",
+              "title": "Ensure icmp redirects are not accepted.",
+              "cis": "3.3.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-113",
+              "level1": true
+            },
+            {
+              "id": "WZ-35613",
+              "title": "Ensure secure icmp redirects are not accepted.",
+              "cis": "3.3.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-114",
+              "level1": true
+            },
+            {
+              "id": "WZ-35614",
+              "title": "Ensure reverse path filtering is enabled.",
+              "cis": "3.3.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-115",
+              "level1": true
+            },
+            {
+              "id": "WZ-35615",
+              "title": "Ensure source routed packets are not accepted.",
+              "cis": "3.3.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-116",
+              "level1": true
+            },
+            {
+              "id": "WZ-35616",
+              "title": "Ensure suspicious packets are logged.",
+              "cis": "3.3.9",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-117",
+              "level1": true
+            },
+            {
+              "id": "WZ-35617",
+              "title": "Ensure tcp syn cookies is enabled.",
+              "cis": "3.3.10",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-118",
+              "level1": true
+            },
+            {
+              "id": "WZ-35618",
+              "title": "Ensure ipv6 router advertisements are not accepted.",
+              "cis": "3.3.11",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-119",
+              "level1": true
+            },
+            {
+              "id": "WZ-35620",
+              "title": "Ensure ufw is installed.",
+              "cis": "4.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-121",
+              "level1": true
+            },
+            {
+              "id": "WZ-35621",
+              "title": "Ensure iptables-persistent is not installed with ufw.",
+              "cis": "4.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-122",
+              "level1": false
+            },
+            {
+              "id": "WZ-35622",
+              "title": "Ensure ufw service is enabled.",
+              "cis": "4.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-123",
+              "level1": true
+            },
+            {
+              "id": "WZ-35640",
+              "title": "Ensure permissions on /etc/ssh/sshd_config are configured.",
+              "cis": "5.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-141",
+              "level1": true
+            },
+            {
+              "id": "WZ-35641",
+              "title": "Ensure permissions on SSH private host key files are configured.",
+              "cis": "5.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-142",
+              "level1": true
+            },
+            {
+              "id": "WZ-35642",
+              "title": "Ensure permissions on SSH public host key files are configured.",
+              "cis": "5.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-143",
+              "level1": true
+            },
+            {
+              "id": "WZ-35643",
+              "title": "Ensure sshd access is configured.",
+              "cis": "5.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-144",
+              "level1": true
+            },
+            {
+              "id": "WZ-35644",
+              "title": "Ensure sshd Banner is configured.",
+              "cis": "5.1.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-145",
+              "level1": true
+            },
+            {
+              "id": "WZ-35645",
+              "title": "Ensure sshd Ciphers are configured.",
+              "cis": "5.1.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-146",
+              "level1": true
+            },
+            {
+              "id": "WZ-35646",
+              "title": "Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured.",
+              "cis": "5.1.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-147",
+              "level1": true
+            },
+            {
+              "id": "WZ-35648",
+              "title": "Ensure sshd GSSAPIAuthentication is disabled.",
+              "cis": "5.1.9",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-149",
+              "level1": false
+            },
+            {
+              "id": "WZ-35649",
+              "title": "Ensure sshd HostbasedAuthentication is disabled.",
+              "cis": "5.1.10",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-150",
+              "level1": true
+            },
+            {
+              "id": "WZ-35650",
+              "title": "Ensure sshd IgnoreRhosts is enabled.",
+              "cis": "5.1.11",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-151",
+              "level1": true
+            },
+            {
+              "id": "WZ-35651",
+              "title": "Ensure sshd KexAlgorithms is configured.",
+              "cis": "5.1.12",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-152",
+              "level1": true
+            },
+            {
+              "id": "WZ-35652",
+              "title": "Ensure sshd LoginGraceTime is configured.",
+              "cis": "5.1.13",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-153",
+              "level1": true
+            },
+            {
+              "id": "WZ-35653",
+              "title": "Ensure sshd LogLevel is configured.",
+              "cis": "5.1.14",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-154",
+              "level1": true
+            },
+            {
+              "id": "WZ-35654",
+              "title": "Ensure sshd MACs are configured.",
+              "cis": "5.1.15",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-155",
+              "level1": true
+            },
+            {
+              "id": "WZ-35655",
+              "title": "Ensure sshd MaxAuthTries is configured.",
+              "cis": "5.1.16",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-156",
+              "level1": true
+            },
+            {
+              "id": "WZ-35656",
+              "title": "Ensure sshd MaxSessions is configured.",
+              "cis": "5.1.17",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-157",
+              "level1": true
+            },
+            {
+              "id": "WZ-35657",
+              "title": "Ensure sshd MaxStartups is configured.",
+              "cis": "5.1.18",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-158",
+              "level1": true
+            },
+            {
+              "id": "WZ-35658",
+              "title": "Ensure sshd PermitEmptyPasswords is disabled.",
+              "cis": "5.1.19",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-159",
+              "level1": true
+            },
+            {
+              "id": "WZ-35659",
+              "title": "Ensure sshd PermitRootLogin is disabled.",
+              "cis": "5.1.20",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-160",
+              "level1": true
+            },
+            {
+              "id": "WZ-35660",
+              "title": "Ensure sshd PermitUserEnvironment is disabled.",
+              "cis": "5.1.21",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-161",
+              "level1": true
+            },
+            {
+              "id": "WZ-35661",
+              "title": "Ensure sshd UsePAM is enabled.",
+              "cis": "5.1.22",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-162",
+              "level1": true
+            },
+            {
+              "id": "WZ-35662",
+              "title": "Ensure sudo is installed.",
+              "cis": "5.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-163",
+              "level1": true
+            },
+            {
+              "id": "WZ-35663",
+              "title": "Ensure sudo commands use pty.",
+              "cis": "5.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-164",
+              "level1": true
+            },
+            {
+              "id": "WZ-35666",
+              "title": "Ensure re-authentication for privilege escalation is not disabled globally.",
+              "cis": "5.2.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-167",
+              "level1": true
+            },
+            {
+              "id": "WZ-35667",
+              "title": "Ensure sudo authentication timeout is configured correctly.",
+              "cis": "5.2.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-168",
+              "level1": true
+            },
+            {
+              "id": "WZ-35668",
+              "title": "Ensure access to the su command is restricted.",
+              "cis": "5.2.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-169",
+              "level1": true
+            },
+            {
+              "id": "WZ-35669",
+              "title": "Ensure latest version of pam is installed.",
+              "cis": "5.3.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-170",
+              "level1": true
+            },
+            {
+              "id": "WZ-35670",
+              "title": "Ensure libpam-modules is installed.",
+              "cis": "5.3.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-171",
+              "level1": true
+            },
+            {
+              "id": "WZ-35671",
+              "title": "Ensure libpam-pwquality is installed.",
+              "cis": "5.3.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-172",
+              "level1": true
+            },
+            {
+              "id": "WZ-35672",
+              "title": "Ensure pam_unix module is enabled.",
+              "cis": "5.3.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-173",
+              "level1": true
+            },
+            {
+              "id": "WZ-35673",
+              "title": "Ensure pam_faillock module is enabled.",
+              "cis": "5.3.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-174",
+              "level1": true
+            },
+            {
+              "id": "WZ-35674",
+              "title": "Ensure pam_pwquality module is enabled.",
+              "cis": "5.3.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-175",
+              "level1": true
+            },
+            {
+              "id": "WZ-35676",
+              "title": "Ensure password failed attempts lockout is configured.",
+              "cis": "5.3.3.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-177",
+              "level1": true
+            },
+            {
+              "id": "WZ-35677",
+              "title": "Ensure password unlock time is configured.",
+              "cis": "5.3.3.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-178",
+              "level1": true
+            },
+            {
+              "id": "WZ-35679",
+              "title": "Ensure password number of changed characters is configured.",
+              "cis": "5.3.3.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-180",
+              "level1": true
+            },
+            {
+              "id": "WZ-35680",
+              "title": "Ensure minimum password length is configured.",
+              "cis": "5.3.3.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-181",
+              "level1": true
+            },
+            {
+              "id": "WZ-35682",
+              "title": "Ensure password same consecutive characters is configured.",
+              "cis": "5.3.3.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-183",
+              "level1": true
+            },
+            {
+              "id": "WZ-35683",
+              "title": "Ensure password maximum sequential characters is configured.",
+              "cis": "5.3.3.2.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-184",
+              "level1": true
+            },
+            {
+              "id": "WZ-35684",
+              "title": "Ensure password dictionary check is enabled.",
+              "cis": "5.3.3.2.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-185",
+              "level1": true
+            },
+            {
+              "id": "WZ-35685",
+              "title": "Ensure password quality checking is enforced.",
+              "cis": "5.3.3.2.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-186",
+              "level1": true
+            },
+            {
+              "id": "WZ-35686",
+              "title": "Ensure password quality is enforced for the root user.",
+              "cis": "5.3.3.2.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-187",
+              "level1": true
+            },
+            {
+              "id": "WZ-35687",
+              "title": "Ensure password history remember is configured.",
+              "cis": "5.3.3.3.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-188",
+              "level1": true
+            },
+            {
+              "id": "WZ-35688",
+              "title": "Ensure password history is enforced for the root user.",
+              "cis": "5.3.3.3.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-189",
+              "level1": true
+            },
+            {
+              "id": "WZ-35689",
+              "title": "Ensure pam_pwhistory includes use_authtok.",
+              "cis": "5.3.3.3.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-190",
+              "level1": true
+            },
+            {
+              "id": "WZ-35690",
+              "title": "Ensure pam_unix does not include nullok.",
+              "cis": "5.3.3.4.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-191",
+              "level1": true
+            },
+            {
+              "id": "WZ-35691",
+              "title": "Ensure pam_unix does not include remember.",
+              "cis": "5.3.3.4.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-192",
+              "level1": true
+            },
+            {
+              "id": "WZ-35692",
+              "title": "Ensure pam_unix includes a strong password hashing algorithm.",
+              "cis": "5.3.3.4.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-193",
+              "level1": true
+            },
+            {
+              "id": "WZ-35693",
+              "title": "Ensure pam_unix includes use_authtok.",
+              "cis": "5.3.3.4.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-194",
+              "level1": true
+            },
+            {
+              "id": "WZ-35694",
+              "title": "Ensure password expiration is configured.",
+              "cis": "5.4.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-195",
+              "level1": true
+            },
+            {
+              "id": "WZ-35696",
+              "title": "Ensure password expiration warning days is configured.",
+              "cis": "5.4.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-197",
+              "level1": true
+            },
+            {
+              "id": "WZ-35697",
+              "title": "Ensure strong password hashing algorithm is configured.",
+              "cis": "5.4.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-198",
+              "level1": true
+            },
+            {
+              "id": "WZ-35698",
+              "title": "Ensure inactive password lock is configured.",
+              "cis": "5.4.1.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-199",
+              "level1": true
+            },
+            {
+              "id": "WZ-35699",
+              "title": "Ensure root is the only UID 0 account.",
+              "cis": "5.4.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-200",
+              "level1": true
+            },
+            {
+              "id": "WZ-35700",
+              "title": "Ensure root is the only GID 0 account.",
+              "cis": "5.4.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-201",
+              "level1": true
+            },
+            {
+              "id": "WZ-35702",
+              "title": "Ensure root account access is controlled.",
+              "cis": "5.4.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-203",
+              "level1": true
+            },
+            {
+              "id": "WZ-35704",
+              "title": "Ensure nologin is not listed in /etc/shells.",
+              "cis": "5.4.3.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-205",
+              "level1": false
+            },
+            {
+              "id": "WZ-35705",
+              "title": "Ensure default user shell timeout is configured.",
+              "cis": "5.4.3.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-206",
+              "level1": true
+            },
+            {
+              "id": "WZ-35707",
+              "title": "Ensure journald service is enabled and active.",
+              "cis": "6.1.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-208",
+              "level1": true
+            },
+            {
+              "id": "WZ-35709",
+              "title": "Ensure systemd-journal-remote is installed.",
+              "cis": "6.1.2.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-210",
+              "level1": false
+            },
+            {
+              "id": "WZ-35711",
+              "title": "Ensure systemd-journal-upload is enabled and active.",
+              "cis": "6.1.2.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-212",
+              "level1": false
+            },
+            {
+              "id": "WZ-35712",
+              "title": "Ensure systemd-journal-remote service is not in use.",
+              "cis": "6.1.2.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-213",
+              "level1": true
+            },
+            {
+              "id": "WZ-35713",
+              "title": "Ensure journald ForwardToSyslog is disabled.",
+              "cis": "6.1.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-214",
+              "level1": false
+            },
+            {
+              "id": "WZ-35714",
+              "title": "Ensure journald Compress is configured.",
+              "cis": "6.1.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-215",
+              "level1": true
+            },
+            {
+              "id": "WZ-35715",
+              "title": "Ensure journald Storage is configured.",
+              "cis": "6.1.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-216",
+              "level1": true
+            },
+            {
+              "id": "WZ-35716",
+              "title": "Ensure rsyslog is installed.",
+              "cis": "6.1.3.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-217",
+              "level1": false
+            },
+            {
+              "id": "WZ-35717",
+              "title": "Ensure rsyslog service is enabled and active.",
+              "cis": "6.1.3.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-218",
+              "level1": true
+            },
+            {
+              "id": "WZ-35718",
+              "title": "Ensure journald is configured to send logs to rsyslog.",
+              "cis": "6.1.3.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-219",
+              "level1": true
+            },
+            {
+              "id": "WZ-35719",
+              "title": "Ensure rsyslog log file creation mode is configured.",
+              "cis": "6.1.3.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-220",
+              "level1": true
+            },
+            {
+              "id": "WZ-35721",
+              "title": "Ensure rsyslog is not configured to receive logs from a remote client.",
+              "cis": "6.1.3.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-222",
+              "level1": true
+            },
+            {
+              "id": "WZ-35723",
+              "title": "Ensure auditd packages are installed.",
+              "cis": "6.2.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-224",
+              "level1": false
+            },
+            {
+              "id": "WZ-35724",
+              "title": "Ensure auditd service is enabled and active.",
+              "cis": "6.2.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-225",
+              "level1": false
+            },
+            {
+              "id": "WZ-35727",
+              "title": "Ensure audit log storage size is configured.",
+              "cis": "6.2.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-228",
+              "level1": false
+            },
+            {
+              "id": "WZ-35751",
+              "title": "Ensure audit log files group owner is configured.",
+              "cis": "6.2.4.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-252",
+              "level1": false
+            },
+            {
+              "id": "WZ-35753",
+              "title": "Ensure audit configuration files owner is configured.",
+              "cis": "6.2.4.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-254",
+              "level1": false
+            },
+            {
+              "id": "WZ-35754",
+              "title": "Ensure audit configuration files group owner is configured.",
+              "cis": "6.2.4.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-255",
+              "level1": false
+            },
+            {
+              "id": "WZ-35756",
+              "title": "Ensure audit tools owner is configured.",
+              "cis": "6.2.4.9",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-257",
+              "level1": false
+            },
+            {
+              "id": "WZ-35757",
+              "title": "Ensure audit tools group owner is configured.",
+              "cis": "6.2.4.10",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-258",
+              "level1": false
+            },
+            {
+              "id": "WZ-35758",
+              "title": "Ensure AIDE is installed.",
+              "cis": "6.3.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-259",
+              "level1": true
+            },
+            {
+              "id": "WZ-35759",
+              "title": "Ensure filesystem integrity is regularly checked.",
+              "cis": "6.3.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-260",
+              "level1": true
+            },
+            {
+              "id": "WZ-35761",
+              "title": "Ensure permissions on /etc/passwd are configured.",
+              "cis": "7.1.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-262",
+              "level1": true
+            },
+            {
+              "id": "WZ-35762",
+              "title": "Ensure permissions on /etc/passwd- are configured.",
+              "cis": "7.1.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-263",
+              "level1": true
+            },
+            {
+              "id": "WZ-35763",
+              "title": "Ensure permissions on /etc/group are configured.",
+              "cis": "7.1.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-264",
+              "level1": true
+            },
+            {
+              "id": "WZ-35764",
+              "title": "Ensure permissions on /etc/group- are configured.",
+              "cis": "7.1.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-265",
+              "level1": true
+            },
+            {
+              "id": "WZ-35765",
+              "title": "Ensure permissions on /etc/shadow are configured.",
+              "cis": "7.1.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-266",
+              "level1": true
+            },
+            {
+              "id": "WZ-35766",
+              "title": "Ensure permissions on /etc/shadow- are configured.",
+              "cis": "7.1.6",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-267",
+              "level1": true
+            },
+            {
+              "id": "WZ-35767",
+              "title": "Ensure permissions on /etc/gshadow are configured.",
+              "cis": "7.1.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-268",
+              "level1": true
+            },
+            {
+              "id": "WZ-35768",
+              "title": "Ensure permissions on /etc/gshadow- are configured.",
+              "cis": "7.1.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-269",
+              "level1": true
+            },
+            {
+              "id": "WZ-35769",
+              "title": "Ensure permissions on /etc/shells are configured.",
+              "cis": "7.1.9",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-270",
+              "level1": true
+            },
+            {
+              "id": "WZ-35770",
+              "title": "Ensure permissions on /etc/security/opasswd are configured.",
+              "cis": "7.1.10",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-271",
+              "level1": true
+            },
+            {
+              "id": "WZ-35771",
+              "title": "Ensure accounts in /etc/passwd use shadowed passwords.",
+              "cis": "7.2.1",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-272",
+              "level1": true
+            },
+            {
+              "id": "WZ-35772",
+              "title": "Ensure /etc/shadow password fields are not empty.",
+              "cis": "7.2.2",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-273",
+              "level1": true
+            },
+            {
+              "id": "WZ-35773",
+              "title": "Ensure all groups in /etc/passwd exist in /etc/group.",
+              "cis": "7.2.3",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-274",
+              "level1": true
+            },
+            {
+              "id": "WZ-35774",
+              "title": "Ensure shadow group is empty.",
+              "cis": "7.2.4",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-275",
+              "level1": true
+            },
+            {
+              "id": "WZ-35775",
+              "title": "Ensure no duplicate UIDs exist.",
+              "cis": "7.2.5",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-276",
+              "level1": true
+            },
+            {
+              "id": "WZ-35777",
+              "title": "Ensure no duplicate user names exist.",
+              "cis": "7.2.7",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-278",
+              "level1": true
+            },
+            {
+              "id": "WZ-35778",
+              "title": "Ensure no duplicate group names exist.",
+              "cis": "7.2.8",
+              "policy_id": "cis_ubuntu24-04",
+              "rule": "CISL-279",
+              "level1": true
+            }
+          ],
+          "cis": {
+            "benchmark": "CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0.",
+            "raw": 78.4,
+            "passed": 211,
+            "failed": 58,
+            "adjusted": 81.1,
+            "adjusted_passed": 206,
+            "adjusted_failed": 48,
+            "adjustments": [],
+            "failed_by_band": {
+              "critical": 0,
+              "high": 8,
+              "medium": 1,
+              "low": 0
+            },
+            "level2_failed": 39,
+            "level1": {
+              "passed": 180,
+              "failed": 9,
+              "score": 95.2
+            },
+            "weighted": {
+              "score": 82.0,
+              "level1": 93.3,
+              "weights": {
+                "low": 1,
+                "medium": 2,
+                "high": 4,
+                "critical": 8
+              },
+              "note": "trọng số theo mức độ trong danh mục 703 luật, cùng thang với luật bổ sung của Auditor"
+            }
+          },
+          "firewall_choice": {
+            "utility": "ufw",
+            "not_applicable": 15,
+            "note": "máy dùng ufw: 15 check của các cách cấu hình firewall khác được coi là không áp dụng"
+          },
+          "scan_end": "2026-12-09T16:04:03+00:00",
+          "scan_age_hours": 0.2
+        },
+        "baseline": {
+          "reference": "golden-01",
+          "reference_run": "20261206T104524Z-5e0f",
+          "score": 97.1,
+          "cis_score": 96.7,
+          "rules_score": 100.0,
+          "evaluated": 232,
+          "gap_count": 5,
+          "gaps": [
+            {
+              "id": "WZ-35665",
+              "cis": "5.2.4",
+              "title": "Ensure users must provide password for privilege escalation.",
+              "severity": "high",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              },
+              "source": "cis"
+            },
+            {
+              "id": "WZ-35701",
+              "cis": "5.4.2.3",
+              "title": "Ensure group root is the only GID 0 group.",
+              "severity": "high",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              },
+              "source": "cis"
+            },
+            {
+              "id": "WZ-35776",
+              "cis": "7.2.6",
+              "title": "Ensure no duplicate GIDs exist.",
+              "severity": "medium",
+              "risk": {
+                "likelihood": 4,
+                "impact": 3,
+                "score": 12,
+                "band": "high"
+              },
+              "source": "cis"
+            },
+            {
+              "id": "WZ-35750",
+              "cis": "6.2.3.21",
+              "title": "Ensure the running and on disk configuration is the same.",
+              "severity": "low",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              },
+              "source": "cis"
+            },
+            {
+              "id": "WZ-35752",
+              "cis": "6.2.4.5",
+              "title": "Ensure audit configuration files mode is configured.",
+              "severity": "low",
+              "risk": {
+                "likelihood": 3,
+                "impact": 2,
+                "score": 6,
+                "band": "medium"
+              },
+              "source": "cis"
+            }
+          ],
+          "note": null
+        }
+      }
+    }
+  ],
+  "summary": {
+    "compliance": 100.0,
+    "hosts_total": 1,
+    "hosts_assessed": 1,
+    "findings_total": 0,
+    "band_counts": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "group_matrix": {
+      "os_config": {
+        "golden-01": 100.0
+      },
+      "accounts": {
+        "golden-01": 100.0
+      },
+      "password_policy": {
+        "golden-01": null
+      },
+      "services": {
+        "golden-01": 100.0
+      },
+      "firewall": {
+        "golden-01": null
+      },
+      "open_ports": {
+        "golden-01": 100.0
+      },
+      "software": {
+        "golden-01": 100.0
+      }
+    }
+  }
+}

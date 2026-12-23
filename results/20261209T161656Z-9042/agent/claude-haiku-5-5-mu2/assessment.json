@@ -1,0 +1,210 @@
+{
+  "schema": "secaudit-agent/1",
+  "run_id": "20261209T161656Z-9042",
+  "model": "claude-haiku-5-5",
+  "created_at": "2026-12-09T16:20:33Z",
+  "status": "completed",
+  "error": null,
+  "steps": 9,
+  "repairs": 3,
+  "duration_s": 73.7,
+  "usage": {
+    "input_tokens": 20,
+    "output_tokens": 15327,
+    "cache_read_tokens": 187257,
+    "cache_write_tokens": 29351,
+    "requests": 9,
+    "max_prompt_tokens": 39092,
+    "cost_usd": 0.0132
+  },
+  "llm_settings": {
+    "effort": null,
+    "thinking": "off",
+    "max_tokens": 16000,
+    "notes": []
+  },
+  "attack_data": "full",
+  "hosts": {
+    "golden-01": {
+      "host": "golden-01",
+      "findings": [],
+      "other_source_issues": [
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35665",
+          "assessment": "Hiệu chỉnh lên mức cao: dữ liệu thu thập cho thấy /etc/sudoers.d/continued cấp %wheel ALL=(ALL) NOPASSWD: ALL, cho phép mọi thành viên wheel leo thành root không cần mật khẩu. Đây là lỗ hổng leo thang đặc quyền thật, không phải báo sai. Tài khoản 'vu' thuộc nhóm sudo. Luật tầng 1 không bắt được mục này.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35624",
+          "assessment": "Báo sai (known_issue): UFW active, mặc định chiều vào deny, nftables INPUT policy drop. Đã đối chiếu firewall.detail. Không phải lỗi thật.",
+          "relevance": "none"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35675",
+          "assessment": "Báo sai do cấu hình không thể đạt (known_issue: pam_pwhistory vừa required vừa requisite). Cần sửa PAM thủ công để tránh mâu thuẫn; rủi ro tái sử dụng mật khẩu ở mức thấp trên máy chuẩn.",
+          "relevance": "low"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35701",
+          "assessment": "Lỗi CIS thật (high) theo ngữ cảnh: chỉ root được là GID 0 bị vi phạm nếu có nhóm khác GID 0. Mức ảnh hưởng thấp vì accounts.uid0_non_root rỗng, nhưng cần rà /etc/group.",
+          "relevance": "medium"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35776",
+          "assessment": "Lỗi CIS thật (medium, level1): có GID trùng lặp. Ảnh hưởng nhỏ nhưng làm sai lệch phân quyền theo nhóm; cần rà /etc/group cùng WZ-35701.",
+          "relevance": "low"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35601",
+          "assessment": "Quyền lệnh at chưa được giới hạn. Máy web công khai nên hạn chế at.allow để giảm bề mặt leo thang.",
+          "relevance": "medium"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35664",
+          "assessment": "Thiếu nhật ký sudo (CIS 5.2.3). Làm mất khả năng truy vết khi tài khoản wheel bị lạm dụng, đặc biệt liên quan tới NOPASSWD ở trên.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35722",
+          "assessment": "Quyền truy cập tệp log chưa được cấu hình theo CIS. Ảnh hưởng tới toàn vẹn bằng chứng điều tra.",
+          "relevance": "medium"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35647",
+          "assessment": "sshd DisableForwarding chưa bật. Lynis SSH-7408 xác nhận AllowTcpForwarding và AllowAgentForwarding đang YES, nên hai nguồn đồng thuận. Máy DMZ không cần chuyển tiếp TCP, có thể dùng làm bàn đạp nếu bị chiếm.",
+          "relevance": "medium"
+        },
+        {
+          "source": "lynis",
+          "test_id": "SSH-7408",
+          "assessment": "Xác nhận cùng vấn đề WZ-35647: AllowTcpForwarding và AllowAgentForwarding YES, MaxAuthTries=4, MaxSessions=10. Nên siết theo chuẩn bastion/DMZ.",
+          "relevance": "medium"
+        },
+        {
+          "source": "lynis",
+          "test_id": "HTTP-6710",
+          "assessment": "nginx chỉ phục vụ HTTP (cổng 80), chưa có HTTPS. Rủi ro thật vì F1 mở 80/443 từ internet; dữ liệu có thể bị nghe lén hoặc sửa đổi trên đường truyền.",
+          "relevance": "high"
+        },
+        {
+          "source": "lynis",
+          "test_id": "LOGG-2154",
+          "assessment": "Chưa gửi log ra máy chủ log từ xa (cùng vấn đề WZ-35720). Nếu máy bị chiếm, kẻ tấn công có thể xoá log cục bộ. Wazuh agent (F9) có gửi log, cần xác nhận rsyslog remote.",
+          "relevance": "medium"
+        },
+        {
+          "source": "lynis",
+          "test_id": "ACCT-9630",
+          "assessment": "auditd đang chạy nhưng không có rule nào (WZ-35731 đến WZ-35749 cùng vấn đề). Không ghi nhận được thay đổi sudoers hay thao tác đặc quyền.",
+          "relevance": "high"
+        }
+      ]
+    }
+  },
+  "chains": [
+    {
+      "id": "C1",
+      "name": "Leo thang đặc quyền qua NOPASSWD trên golden-01 sau khi chiếm shell qua web",
+      "entry_point": "internet",
+      "target": "golden-01",
+      "steps": [
+        {
+          "host": "golden-01",
+          "finding_ids": [
+            "golden-01:WZ-35665"
+          ],
+          "technique": "T1190",
+          "explanation": "Internet tới nginx cổng 80/443 qua luồng F1. Nginx chỉ phục vụ HTTP không mã hoá (Lynis HTTP-6710), nên lỗ hổng ứng dụng tạo được shell có quyền người dùng thường. Lỗ hổng ứng dụng cụ thể không có trong dữ liệu nên đây là giả định có điều kiện.",
+          "via_flow": "F1"
+        },
+        {
+          "host": "golden-01",
+          "finding_ids": [
+            "golden-01:WZ-35664"
+          ],
+          "technique": "T1548.003",
+          "explanation": "Từ shell đó, thành viên nhóm %wheel (tài khoản vu) leo thành root không cần mật khẩu nhờ /etc/sudoers.d/continued (WZ-35665). Không có nhật ký sudo (WZ-35664) nên việc lạm dụng khó truy vết."
+        }
+      ],
+      "likelihood": 3,
+      "impact": 4,
+      "band": "high",
+      "narrative": "Golden-01 là máy web công khai nên bề mặt tấn công nằm trên nginx. Nếu một lỗ hổng ứng dụng được khai thác, tài khoản có shell sẽ leo thành root nhờ cấu hình NOPASSWD bất thường, và không có auditd hay nhật ký sudo để phát hiện. Golden-01 là máy chuẩn, nên cấu hình này có thể được nhân sang máy khác khi triển khai.",
+      "break_points": [
+        "golden-01:WZ-35665"
+      ]
+    }
+  ],
+  "top_priorities": [
+    "golden-01:WZ-35665",
+    "golden-01:WZ-35664",
+    "golden-01:WZ-35701",
+    "golden-01:WZ-35776",
+    "golden-01:WZ-35722",
+    "golden-01:WZ-35601",
+    "golden-01:WZ-35647",
+    "golden-01:WZ-35675"
+  ],
+  "roadmap": [
+    {
+      "phase": "immediate",
+      "title": "Gỡ NOPASSWD và điều tra tệp sudoers bất thường",
+      "finding_ids": [
+        "golden-01:WZ-35665",
+        "golden-01:WZ-35664"
+      ],
+      "actions": [
+        "Kiểm tra và gỡ dòng NOPASSWD trong /etc/sudoers.d/continued; xác minh ai tạo tệp này và khi nào.",
+        "Bật nhật ký sudo (Defaults logfile) và rà soát lịch sử đăng nhập của tài khoản vu."
+      ],
+      "rationale": "Đây là đường leo thang đặc quyền thật, có bằng chứng trực tiếp, trên máy công khai."
+    },
+    {
+      "phase": "short_term",
+      "title": "Siết nhóm đặc quyền, auditd, sshd và HTTPS",
+      "finding_ids": [
+        "golden-01:WZ-35701",
+        "golden-01:WZ-35776",
+        "golden-01:WZ-35722",
+        "golden-01:WZ-35601",
+        "golden-01:WZ-35647"
+      ],
+      "actions": [
+        "Rà /etc/group để xử lý GID 0 và GID trùng lặp.",
+        "Thêm auditd rule cho sudoers, user/group và đăng nhập; khắc phục ACCT-9630.",
+        "Tắt AllowTcpForwarding, AllowAgentForwarding, DisableForwarding; đặt MaxAuthTries=3, MaxSessions=2.",
+        "Triển khai HTTPS (HTTP-6710) cho nginx trên 443 và chuyển hướng 80 sang 443."
+      ],
+      "rationale": "Hardening các mục đã xác nhận bằng cả CIS lẫn Lynis, phù hợp vai trò web công khai."
+    },
+    {
+      "phase": "medium_term",
+      "title": "Hoàn thiện CIS và sửa lỗi kiểm tra",
+      "finding_ids": [
+        "golden-01:WZ-35675"
+      ],
+      "actions": [
+        "Sửa cấu hình pam_pwhistory để chỉ dùng một cờ (required hoặc requisite) rồi kiểm tra lại trên Wazuh.",
+        "Cập nhật luật kiểm tra WZ-35624 (UFW) để giảm báo sai; không cần sửa firewall."
+      ],
+      "rationale": "Các mục còn lại có rủi ro thấp hoặc là báo sai; xử lý để điểm CIS phản ánh đúng thực tế."
+    }
+  ],
+  "compliance_catalog": "0.1-draft",
+  "summary": "Đợt audit 20261209T161656Z-9042 chỉ có dữ liệu đầy đủ cho một máy là golden-01 (web DMZ, máy chuẩn). Các máy web-01, db-01, jump-01, ws-01 không có kết quả trong lần quét này nên chưa được đánh giá. Golden-01 không có phát hiện nào từ 26 luật bổ sung, nhưng kiểm tra chéo phát hiện một lỗ hổng leo thang đặc quyền thật: /etc/sudoers.d/continued cấp NOPASSWD cho nhóm %wheel, và không có nhật ký sudo để truy vết. Đây là lỗi nghiêm trọng nhất và cần xử lý trong 24-72 giờ. Một số mục CIS FAIL là báo sai đã biết (UFW default deny đã xác minh là đang bật; pam_pwhistory là lỗi cấu hình kiểm tra). Các mục còn lại (auditd trống, sshd forwarding, HTTP không mã hoá, GID trùng) là hardening trung hạn. Điểm CIS đã hiệu chỉnh 81,1%, với 8 mục high đang FAIL.",
+  "warnings": [],
+  "strategy": "react_verify",
+  "verifier_errors_ignored": {
+    "count": 0,
+    "items": []
+  }
+}

@@ -1,0 +1,416 @@
+{
+ "fetched_at": "2026-11-26T03:00:00Z",
+ "api": "https://10.10.10.50:55000",
+ "agents": [
+  {
+   "id": "000",
+   "name": "tools-01",
+   "ip": "127.0.0.1",
+   "status": "active",
+   "os": {
+    "name": "Ubuntu",
+    "version": "24.04.3 LTS"
+   }
+  },
+  {
+   "id": "001",
+   "name": "web-01",
+   "ip": "10.10.10.21",
+   "status": "active",
+   "os": {
+    "name": "Ubuntu",
+    "version": "24.04.3 LTS"
+   },
+   "version": "Wazuh v4.14.7"
+  },
+  {
+   "id": "005",
+   "name": "ws-01",
+   "ip": "10.10.10.51",
+   "status": "active",
+   "os": {
+    "name": "Microsoft Windows 10 Enterprise LTSC 2021",
+    "version": "10.0.19044"
+   }
+  },
+  {
+   "id": "009",
+   "name": "lab-unknown",
+   "ip": "10.10.10.99",
+   "status": "disconnected",
+   "os": {}
+  }
+ ],
+ "sca": {
+  "001": {
+   "policies": [
+    {
+     "policy_id": "cis_ubuntu24-04",
+     "name": "CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0",
+     "score": 33,
+     "pass": 1,
+     "fail": 4,
+     "invalid": 1,
+     "total_checks": 6,
+     "end_scan": "2026-11-26T02:50:00Z"
+    }
+   ],
+   "checks": {
+    "cis_ubuntu24-04": [
+     {
+      "id": 35500,
+      "policy_id": "cis_ubuntu24-04",
+      "title": "Ensure sshd PermitRootLogin is disabled",
+      "description": "Mô tả Ensure sshd PermitRootLogin is disabled",
+      "rationale": "Lý do Ensure sshd PermitRootLogin is disabled",
+      "remediation": "Khắc phục Ensure sshd PermitRootLogin is disabled",
+      "references": "https://www.cisecurity.org/",
+      "result": "failed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "5.1.20"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     },
+     {
+      "id": 35501,
+      "policy_id": "cis_ubuntu24-04",
+      "title": "Ensure sshd PasswordAuthentication is disabled",
+      "description": "Mô tả Ensure sshd PasswordAuthentication is disabled",
+      "rationale": "Lý do Ensure sshd PasswordAuthentication is disabled",
+      "remediation": "Khắc phục Ensure sshd PasswordAuthentication is disabled",
+      "references": "https://www.cisecurity.org/",
+      "result": "failed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "5.1.19"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     },
+     {
+      "id": 35502,
+      "policy_id": "cis_ubuntu24-04",
+      "title": "Ensure ufw default deny firewall policy",
+      "description": "Mô tả Ensure ufw default deny firewall policy",
+      "rationale": "Lý do Ensure ufw default deny firewall policy",
+      "remediation": "Khắc phục Ensure ufw default deny firewall policy",
+      "references": "https://www.cisecurity.org/",
+      "result": "failed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "4.2.7"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     },
+     {
+      "id": 35503,
+      "policy_id": "cis_ubuntu24-04",
+      "title": "Ensure nftables base chains exist",
+      "description": "Mô tả Ensure nftables base chains exist",
+      "rationale": "Lý do Ensure nftables base chains exist",
+      "remediation": "Khắc phục Ensure nftables base chains exist",
+      "references": "https://www.cisecurity.org/",
+      "result": "failed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "4.3.4"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     },
+     {
+      "id": 35504,
+      "policy_id": "cis_ubuntu24-04",
+      "title": "Ensure auditd service is enabled and active",
+      "description": "Mô tả Ensure auditd service is enabled and active",
+      "rationale": "Lý do Ensure auditd service is enabled and active",
+      "remediation": "Khắc phục Ensure auditd service is enabled and active",
+      "references": "https://www.cisecurity.org/",
+      "result": "passed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "6.2.1.2"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     },
+     {
+      "id": 35505,
+      "policy_id": "cis_ubuntu24-04",
+      "title": "Ensure chrony is running as user _chrony",
+      "description": "Mô tả Ensure chrony is running as user _chrony",
+      "rationale": "Lý do Ensure chrony is running as user _chrony",
+      "remediation": "Khắc phục Ensure chrony is running as user _chrony",
+      "references": "https://www.cisecurity.org/",
+      "result": "not applicable",
+      "reason": "File not found",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "2.3.3.2"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "005": {
+   "policies": [
+    {
+     "policy_id": "cis_win10_enterprise",
+     "name": "CIS Microsoft Windows 10 Enterprise Benchmark v3.0.0",
+     "score": 25,
+     "pass": 1,
+     "fail": 3,
+     "invalid": 0,
+     "total_checks": 4,
+     "end_scan": "2026-11-26T02:55:00Z"
+    }
+   ],
+   "checks": {
+    "cis_win10_enterprise": [
+     {
+      "id": 27000,
+      "policy_id": "cis_win10_enterprise",
+      "title": "Ensure 'Configure SMB v1 server' is set to 'Disabled'",
+      "description": "Mô tả Ensure 'Configure SMB v1 server' is set to 'Disabled'",
+      "rationale": "Lý do Ensure 'Configure SMB v1 server' is set to 'Disabled'",
+      "remediation": "Khắc phục Ensure 'Configure SMB v1 server' is set to 'Disabled'",
+      "references": "https://www.cisecurity.org/",
+      "result": "failed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "18.4.3"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     },
+     {
+      "id": 27001,
+      "policy_id": "cis_win10_enterprise",
+      "title": "Ensure 'Require user authentication for remote connections by using Network Level Authentication' is set to 'Enabled'",
+      "description": "Mô tả Ensure 'Require user authentication for remote connections by using Network Level Authentication' is set to 'Enabled'",
+      "rationale": "Lý do Ensure 'Require user authentication for remote connections by using Network Level Authentication' is set to 'Enabled'",
+      "remediation": "Khắc phục Ensure 'Require user authentication for remote connections by using Network Level Authentication' is set to 'Enabled'",
+      "references": "https://www.cisecurity.org/",
+      "result": "failed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "18.10.57.3.9.4"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     },
+     {
+      "id": 27002,
+      "policy_id": "cis_win10_enterprise",
+      "title": "Ensure 'Windows Firewall: Public: Firewall state' is set to 'On (recommended)'",
+      "description": "Mô tả Ensure 'Windows Firewall: Public: Firewall state' is set to 'On (recommended)'",
+      "rationale": "Lý do Ensure 'Windows Firewall: Public: Firewall state' is set to 'On (recommended)'",
+      "remediation": "Khắc phục Ensure 'Windows Firewall: Public: Firewall state' is set to 'On (recommended)'",
+      "references": "https://www.cisecurity.org/",
+      "result": "failed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "9.3.1"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     },
+     {
+      "id": 27003,
+      "policy_id": "cis_win10_enterprise",
+      "title": "Ensure 'Accounts: Guest account status' is set to 'Disabled'",
+      "description": "Mô tả Ensure 'Accounts: Guest account status' is set to 'Disabled'",
+      "rationale": "Lý do Ensure 'Accounts: Guest account status' is set to 'Disabled'",
+      "remediation": "Khắc phục Ensure 'Accounts: Guest account status' is set to 'Disabled'",
+      "references": "https://www.cisecurity.org/",
+      "result": "passed",
+      "reason": "",
+      "condition": "all",
+      "command": "sshd -T",
+      "compliance": [
+       {
+        "key": "cis",
+        "value": "2.3.1.1"
+       },
+       {
+        "key": "cis_csc_v8",
+        "value": "4.1"
+       },
+       {
+        "key": "pci_dss_v4.0",
+        "value": "2.2.1,2.2.6"
+       }
+      ],
+      "rules": [
+       {
+        "type": "command",
+        "rule": "c:sshd -T -> r:^permitrootlogin\\s+no"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "009": {
+   "policies": [],
+   "checks": {}
+  }
+ }
+}

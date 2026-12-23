@@ -1,0 +1,291 @@
+{
+  "assessed_ground_truth": 0.0,
+  "attack_mean_jaccard": null,
+  "cases": [
+    {
+      "case": "GT-01",
+      "finding": "web-01:SSH-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1021.004",
+        "T1078.003",
+        "T1110.001"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-02",
+      "finding": "web-01:SSH-002",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1021.004",
+        "T1110.001"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-03",
+      "finding": "web-01:FW-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1046"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-04",
+      "finding": "web-01:WEB-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1592.002"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-05",
+      "finding": "web-01:PKG-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1190"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-06",
+      "finding": "db-01:NET-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1046",
+        "T1213"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-07",
+      "finding": "db-01:DB-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1078",
+        "T1213"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-08",
+      "finding": "db-01:PWD-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1110"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-09",
+      "finding": "db-01:PWD-002",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1078"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-10",
+      "finding": "db-01:SVC-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1040",
+        "T1110"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-11",
+      "finding": "jump-01:PRIV-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1548.003"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-12",
+      "finding": "jump-01:ACC-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1078.003"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-13",
+      "finding": "jump-01:LOG-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1685.004"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-22",
+      "finding": "ws-01:WIN-001",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1210",
+        "T1570"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-23",
+      "finding": "ws-01:WIN-003",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1021.001",
+        "T1110"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-24",
+      "finding": "ws-01:WIN-002",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1557.001"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-25",
+      "finding": "ws-01:WIN-005",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1078.003",
+        "T1110"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-26",
+      "finding": "ws-01:WIN-004",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1046"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-27",
+      "finding": "ws-01:WIN-008",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1190",
+        "T1210"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-31",
+      "finding": "ws-01:WIN-006",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1110"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    },
+    {
+      "case": "GT-32",
+      "finding": "ws-01:WIN-007",
+      "assessed": false,
+      "agent_attack": [],
+      "expected_attack": [
+        "T1110.001"
+      ],
+      "jaccard": 0.0,
+      "agent_band": null,
+      "adjustment": null
+    }
+  ],
+  "adjustments": {
+    "raise": 7,
+    "keep": 4,
+    "lower": 2
+  },
+  "priority_kendall_tau": null,
+  "priority_top3_overlap": 0,
+  "chains": [
+    {
+      "id": "CH-01",
+      "name": "Từ web public tới dữ liệu khách hàng",
+      "match": 0.0,
+      "found": false
+    },
+    {
+      "id": "CH-02",
+      "name": "Chiếm bastion để kiểm soát toàn hệ thống mà không để lại dấu vết",
+      "match": 0.0,
+      "found": false
+    }
+  ],
+  "chains_found": 0,
+  "chains_expected": 2
+}

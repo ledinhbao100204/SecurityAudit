@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Kế hoạch khắc phục{% endblock %}{% block h1 %}Kế hoạch khắc phục · {{ run }}{% endblock %}
+{% block desc %}Mỗi máy một script theo thứ tự lộ trình của agent{% if plan.agent %} (<span class="mono">{{ plan.agent }}</span>){% else %} (chưa có phân tích AI: xếp theo điểm tầng 1){% endif %}. Lệnh lấy từ thư viện rule đã duyệt, không do AI sinh; tường lửa sinh từ chính sách luồng mạng. Script <b>không tự chạy</b>: mặc định chỉ in các bước; thêm <span class="mono">--apply</span> / <span class="mono">-Apply</span> để áp dụng, có sao lưu cấu hình và hỏi xác nhận từng bước.{% endblock %}
+{% block content %}
+<div class="card"><h2>Tải về</h2>
+<p>{% for f in files %}<a class="mono" href="/ke-hoach/{{ run }}/{{ folder }}/{{ f }}">{{ f }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<p class="small muted">Linux: <span class="mono">bash fix_&lt;máy&gt;.sh</span> (chạy thử) rồi <span class="mono">bash fix_&lt;máy&gt;.sh --apply</span>. Windows (PowerShell quyền Administrator): <span class="mono">powershell -ExecutionPolicy Bypass -File fix_ws-01.ps1 -Apply</span>. Sau khi sửa, quét lại để xác nhận.</p></div>
+{% if plan.summary %}<div class="card" style="margin-top:16px"><h2>Tóm tắt của agent</h2><p>{{ plan.summary }}</p></div>{% endif %}
+<div class="card" style="margin-top:16px"><h2>Các bước theo thứ tự</h2>
+<table><tr><th>Máy</th><th>Giai đoạn</th><th class="num">Ưu tiên</th><th>Phát hiện</th><th>Mức</th><th>Khuyến nghị theo ngữ cảnh (agent)</th><th>Lệnh</th></tr>
+{% for host, steps in plan.hosts.items() %}{% for s in steps %}<tr>
+<td><b>{{ host }}</b></td>
+<td class="small">{{ {"immediate": "Ngay (24-72 giờ)", "short_term": "Ngắn hạn (2 tuần)", "medium_term": "Trung hạn (3 tháng)"}.get(s.phase, "chưa xếp lịch") }}</td>
+<td class="num">{{ s.priority + 1 if s.priority is not none else "—" }}</td>
+<td><span class="mono">{{ s.rule_id }}</span> {{ s.title }}</td>
+<td>{% if s.band %}<span class="b {{ s.band }}">{{ s.band }}</span>{% endif %}</td>
+<td class="small">{{ s.recommendation or "—" }}</td>
+<td class="small">{% if s.commands %}<details><summary>{% if s.template %}mẫu, làm thủ công{% else %}{{ s.commands|length }} lệnh{% endif %}</summary><pre class="mono small">{{ s.commands|join("\n") }}</pre>{% if s.verify %}<div class="muted">Kiểm tra: <span class="mono">{{ s.verify }}</span></div>{% endif %}</details>{% else %}thủ công{% endif %}
+{% if s.caution %}<div class="muted">⚠ {{ s.caution }}</div>{% endif %}{% if s.reboot %}<div class="muted">Cần khởi động lại (không tự làm)</div>{% endif %}</td>
+</tr>{% endfor %}{% endfor %}
+</table></div>
+{% if plan.manual %}<div class="card" style="margin-top:16px"><h2>Việc thủ công (nguồn ngoài, chưa có lệnh trong thư viện rule)</h2><ul>
+{% for h, ms in plan.manual.items() %}{% for m in ms %}<li><b>{{ h }}</b>: {{ m }}</li>{% endfor %}{% endfor %}</ul></div>{% endif %}
+{% endblock %}

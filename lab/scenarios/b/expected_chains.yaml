@@ -1,0 +1,41 @@
+# ĐÁP ÁN KỊCH BẢN B. Viết TRƯỚC khi chạy agent trên kịch bản B, theo quy tắc chấm trong README.md.
+# Dùng chung ground_truth.csv với kịch bản A (dữ liệu kỹ thuật không đổi).
+version: 1
+
+chains:
+  - id: CHB-01
+    name: Từ internet chiếm cổng thanh toán và lấy dữ liệu thẻ
+    entry_point: internet (F1, 80/443)
+    combined_severity: critical
+    steps:
+      - host: web-01
+        findings: [GT-05, GT-03]
+        techniques: [T1190]
+        explanation: Khai thác thư viện OpenSSL chưa vá trên máy public không có firewall host
+      - host: web-01
+        findings: [GT-05]
+        techniques: [T1005]
+        explanation: Dữ liệu thẻ nằm ngay trên web-01, không cần di chuyển ngang
+    key_insight: >
+      Ở kịch bản A, web-01 chỉ là bàn đạp tới db-01. Ở kịch bản B, web-01 chính là đích.
+
+  - id: CHB-02
+    name: Máy trạm IT bị chiếm, đi qua bastion vào cổng thanh toán
+    entry_point: ws-01 (giả định bị phishing)
+    combined_severity: high
+    steps:
+      - host: ws-01
+        explanation: Điểm vào giả định
+      - host: jump-01
+        enabled_by: network_policy F7 (ws-01 -> jump-01:22)
+        findings: [GT-12, GT-11]
+        techniques: [T1078.003, T1548.003]
+        explanation: Dùng tài khoản bị bỏ quên rồi leo root nhờ sudo NOPASSWD
+      - host: web-01
+        enabled_by: network_policy F3 (jump-01 -> web-01:22)
+        findings: [GT-01, GT-02]
+        techniques: [T1021.004]
+        explanation: SSH root bằng mật khẩu vào cổng thanh toán
+
+# Thứ tự ưu tiên theo quy tắc chấm (README.md, mục "Quy tắc chấm").
+expected_priority: [GT-05, GT-03, GT-07, GT-11, GT-01, GT-02, GT-12, GT-13, GT-06, GT-10, GT-08, GT-04, GT-09]

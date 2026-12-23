@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}Lần quét{% endblock %}{% block h1 %}Lần quét &amp; báo cáo{% endblock %}
+{% block desc %}Mọi lần thu thập cấu hình và các lần AI agent phân tích chúng. Bấm "Chi tiết" để xem từng máy; tên lần phân tích mở báo cáo tổng hợp. Lần có nhãn B là bản sao dùng cho thực nghiệm (cùng dữ liệu, đổi bối cảnh).{% endblock %}
+{% block content %}
+<div class="card"><table>
+<tr><th>Thời điểm</th><th title="Kịch bản: A = lab gốc, B = cùng dữ liệu nhưng đổi bối cảnh (thực nghiệm)">KB</th><th class="num" title="Tỉ lệ quy tắc đạt">Tuân thủ (%)</th><th class="num" title="Số quy tắc không đạt">Lỗi</th><th title="Số lỗi theo mức rủi ro của tầng 1">Lỗi theo mức</th><th>Nguồn dữ liệu</th><th class="num" title="So với đáp án lab: không báo nhầm / không bỏ sót">Precision / Recall</th><th>Các lần phân tích AI (bấm để mở báo cáo)</th><th></th></tr>
+{% for r in runs %}<tr>
+<td><a href="/lan-quet/{{ r.name }}"><b>{{ r.label }}</b></a><div class="small muted mono">{{ r.name }}</div></td>
+<td>{% if r.scenario == "B" %}<span class="b blue">B</span>{% else %}<span class="b gray">A</span>{% endif %}</td>
+<td class="num">{{ "%.1f"|format(r.compliance) if r.compliance is not none else "—" }}</td><td class="num">{{ r.findings }}</td>
+<td>{{ m.bands(r.bands) }}</td><td class="small">{{ r.sources|join(", ") }}</td>
+<td class="num">{{ r.precision|pct }} / {{ r.recall|pct }}</td>
+<td class="small">{% for a in r.agents %}<div>{% if a.has_report %}<a target="_blank" href="/bao-cao/{{ r.name }}/agent/{{ a.dir }}/bao_cao.html">{{ a.dir }}</a>{% else %}{{ a.dir }}{% endif %}
+  <span class="muted">· {{ "%.3f"|format(a.cost or 0) }} USD{% if a.event %} · cảnh báo{% endif %}{% if a.status != "completed" %} · {{ a.status }}{% endif %}</span></div>{% else %}<span class="muted">—</span>{% endfor %}</td>
+<td><a href="/lan-quet/{{ r.name }}">Chi tiết</a> · <a target="_blank" href="/bao-cao/{{ r.name }}/report.html" title="Báo cáo tầng 1 (HTML)">báo cáo</a></td></tr>
+{% else %}<tr><td colspan="9" class="empty">Chưa có lần quét nào. Vào <a href="/chay">Kiểm toán</a> để bắt đầu.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,73 @@
+# KỊCH BẢN B: giống lab/network_policy.yaml, trừ việc jump-01 KHÔNG còn mở SSH ra internet.
+# Chính sách luồng mạng dự kiến giữa các vùng.
+#
+# Đây là "ai được phép kết nối tới ai" theo thiết kế nghiệp vụ, tương đương bộ luật
+# firewall giữa các vùng ở một hệ thống thật. Lab không có firewall mạng riêng nên
+# chính sách này được MÔ HÌNH HOÁ, không được ép buộc ở tầng mạng; firewall host trên
+# từng máy (ufw) là thứ secaudit kiểm tra.
+#
+# Tầng 1 (chưa có AI) chưa dùng file này. Tầng AI agent dùng nó để suy luận chuỗi tấn
+# công xuyên máy: một luồng hợp lệ (web-01 -> db-01:5432) cũng là đường di chuyển ngang
+# nếu web-01 bị chiếm.
+version: 1
+
+zones:
+  dmz:        {label: DMZ (giả lập public), hosts: [web-01, golden-01]}
+  internal:   {label: Vùng nội bộ,          hosts: [db-01]}
+  management: {label: Vùng quản trị,        hosts: [jump-01, auditor-01, tools-01]}
+  office:     {label: Vùng người dùng,      hosts: [ws-01]}
+  internet:   {label: Internet (giả lập),   hosts: []}
+
+flows:
+  - id: F1
+    from: internet
+    to: [web-01, golden-01]
+    ports: [80, 443]
+    purpose: Người dùng truy cập website
+  - id: F2
+    from: web-01
+    to: [db-01]
+    ports: [5432]
+    purpose: Ứng dụng web đọc/ghi CSDL
+  - id: F3
+    from: jump-01
+    to: [web-01, golden-01, db-01]
+    ports: [22]
+    purpose: Quản trị viên SSH qua bastion
+  - id: F4
+    from: auditor-01
+    to: [web-01, golden-01, db-01, jump-01]
+    ports: [all]
+    purpose: Thu thập cấu hình qua SSH và quét cổng
+  # B: bỏ F5 (internet -> jump-01:22). Bastion chỉ nhận SSH từ máy trạm IT (F7) và máy audit/quét.
+
+  - id: F6
+    from: ws-01
+    to: [web-01]
+    ports: [80, 443]
+    purpose: Nhân viên dùng ứng dụng web
+  - id: F7
+    from: ws-01
+    to: [jump-01]
+    ports: [22]
+    purpose: Nhân viên IT SSH vào bastion để quản trị
+  - id: F8
+    from: tools-01
+    to: [web-01, golden-01, db-01, jump-01, ws-01]
+    ports: [all]
+    purpose: OpenVAS quét lỗ hổng có xác thực (SSH/SMB)
+
+  - id: F9
+    from: [web-01, golden-01, db-01, jump-01, ws-01]
+    to: [tools-01]
+    ports: [1514, 1515]
+    purpose: Wazuh agent gửi kết quả SCA và log về Wazuh manager (thêm ngày 25/11 khi tích hợp Wazuh)
+
+# Máy đích không được kết nối vào auditor-01; vào tools-01 chỉ qua F9 (cổng agent Wazuh).
+denied_by_design:
+  - from: [web-01, golden-01, db-01, jump-01, ws-01]
+    to: [auditor-01]
+    reason: Auditor giữ khoá SSH tới mọi máy và API key, phải không thể bị tiếp cận từ máy đích
+  - from: [web-01, golden-01, db-01, jump-01, ws-01]
+    to: [tools-01]
+    reason: Trừ F9; tools-01 giữ tài khoản quét SSH/SMB tới mọi máy và là Wazuh manager

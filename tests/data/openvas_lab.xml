@@ -1,0 +1,400 @@
+<?xml version='1.0' encoding='utf-8'?>
+<report id="96ef9483-9cc3-4ea1-ae20-5e8db2a439d8"><gmp><version>22.7</version></gmp><sort><field>severity<order>descending</order></field></sort><filters id=""><term>apply_overrides=0 levels=chml rows=1000 min_qod=70 first=1 sort-reverse=severity result_hosts_only=0 notes=1 overrides=1</term><filter>Critical</filter><filter>High</filter><filter>Medium</filter><filter>Low</filter><keywords><keyword><column>apply_overrides</column><relation>=</relation><value>0</value></keyword><keyword><column>levels</column><relation>=</relation><value>chml</value></keyword><keyword><column>rows</column><relation>=</relation><value>1000</value></keyword><keyword><column>min_qod</column><relation>=</relation><value>70</value></keyword><keyword><column>first</column><relation>=</relation><value>1</value></keyword><keyword><column>sort-reverse</column><relation>=</relation><value>severity</value></keyword><keyword><column>result_hosts_only</column><relation>=</relation><value>0</value></keyword><keyword><column>notes</column><relation>=</relation><value>1</value></keyword><keyword><column>overrides</column><relation>=</relation><value>1</value></keyword></keywords></filters><scan_run_status>Done</scan_run_status><hosts><count>5</count></hosts><task id="aa757517-27aa-4a09-ba25-b5c839528c61"><name>lab-scan-1</name><comment /><target id="05110eb6-bb59-4073-aabe-37687a1eb535"><trash>0</trash><name>lab-all</name><comment /></target><progress>100</progress><scan_config id="daba56c8-73ec-11df-a475-002264764cea"><name>Full and fast</name></scan_config></task><timestamp>2026-11-20T14:59:34Z</timestamp><scan_start>2026-11-20T14:59:48Z</scan_start><timezone>Coordinated Universal Time</timezone><timezone_abbrev>UTC</timezone_abbrev><results start="1" max="1000"><result id="b1353192-754e-4b0c-b94a-bcd305bc420a"><name>PostgreSQL Trust Authentication Enabled (PostgreSQL Protocol)</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:10:26Z</modification_time><comment /><creation_time>2026-11-20T15:10:26Z</creation_time><detection><result id="389af798-0166-4eb0-accb-ab6c6e5193a7"><details><detail><name>product</name><value>cpe:/a:postgresql:postgresql</value></detail><detail><name>location</name><value>5432/tcp</value></detail><detail><name>source_oid</name><value>1.3.6.1.4.1.25623.1.0.128025</value></detail><detail><name>source_name</name><value>PostgreSQL Detection Consolidation</value></detail></details></result></detection><host>10.10.10.31<asset asset_id="bcefc052-a888-460d-a77f-80e71979d9f7" /><hostname>db-01</hostname></host><port>5432/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.145872"><type>nvt</type><name>PostgreSQL Trust Authentication Enabled (PostgreSQL Protocol)</name><family>Databases</family><cvss_base>10.0</cvss_base><severities score="10.0"><severity type="cvss_base_v2"><origin /><date>2021-04-30T08:13:40Z</date><score>10.0</score><value>AV:N/AC:L/Au:N/C:C/I:C/A:C</value></severity></severities><tags>cvss_base_vector=AV:N/AC:L/Au:N/C:C/I:C/A:C|summary=Trust Authentication mode is enabled in PostgreSQL.|insight=The PostgreSQL server is running in 'trust mode'. This enables
+  anyone who can connect to the server to access the database.|affected=|impact=An unauthenticated user may access the underlying database and
+  read/alter it (e.g. adding a new superuser account).|solution=Choose another authentication method which enables secure
+  authentication.|vuldetect=Tries to access PostgreSQL without authentication and checks
+  the response.|solution_type=Mitigation</tags><solution type="Mitigation">Choose another authentication method which enables secure
+  authentication.</solution></nvt><scan_nvt_version>2024-07-19T15:39:06Z</scan_nvt_version><threat>Critical</threat><severity>10.0</severity><qod><value>99</value><type /></qod><description>It was possible to authenticate to the PostgreSQL database with the following credentials:
+
+Username:  postgres
+Password:  (no password)
+Database:  postgres
+</description><original_threat>Critical</original_threat><original_severity>10</original_severity><compliance>undefined</compliance></result><result id="a75a63fd-cef7-44a8-a370-0dfb042ce8e2"><name>Ubuntu: Security Advisory (USN-8155-1)</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:01:27Z</modification_time><comment /><creation_time>2026-11-20T15:01:27Z</creation_time><host>10.10.10.21<asset asset_id="76131150-bf62-4a18-a9b9-caef553d3195" /><hostname>web-01</hostname></host><port>package</port><nvt oid="1.3.6.1.4.1.25623.1.1.12.2026.8155.1"><type>nvt</type><name>Ubuntu: Security Advisory (USN-8155-1)</name><family>Ubuntu Local Security Checks</family><cvss_base>9.8</cvss_base><severities score="9.8"><severity type="cvss_base_v3"><origin /><date>2026-04-09T04:48:13Z</date><score>9.8</score><value>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</value></severity></severities><tags>cvss_base_vector=CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H|summary=The remote host is missing an update for the 'openssl' package(s) announced via the USN-8155-1 advisory.|insight=Viktor Dukhovni discovered that OpenSSL incorrectly negotiated the expected
+preferred key exchange group when used as a TLS 1.3 server. This could
+result in a less preferred key exchange being used, contrary to
+expectations. This issue only affected Ubuntu 25.10. (CVE-2026-2673)
+
+Igor Morgenstern discovered that OpenSSL incorrectly handled certain memory
+operations when used as a DANE client. A remote attacker could use this
+issue to cause OpenSSL to crash, resulting in a denial of service, or
+possibly execute arbitrary code. (CVE-2026-28387)
+
+Igor Morgenstern discovered that OpenSSL incorrectly handled certain memory
+operations when processing a delta CRL. A remote attacker could possibly
+use this issue to cause OpenSSL to crash, resulting in a denial of service.
+(CVE-2026-28388)
+
+Nathan Sportsman, Daniel Rhea, and Jaeho Nam discovered that OpenSSL
+incorrectly handled certain memory operations when processing a crafted CMS
+EnvelopedData message with KeyAgreeRecipientInfo. A remote attacker could
+possibly use this issue to cause OpenSSL to crash, resulting in a denial
+of service. (CVE-2026-28389)
+
+Muhammad Daffa, Joshua Rogers, and Chanho Kim discovered that OpenSSL
+incorrectly handled processing of a crafted CMS EnvelopedData message with
+KeyTransportRecipientInfo. A remote attacker could possibly use this issue
+to cause OpenSSL to crash, resulting in a denial of service.
+(CVE-2026-28390)
+
+Quoc Tran discovered that OpenSSL incorrectly handled hexadecimal
+conversion on 32-bit platforms. A remote attacker could use this issue to
+cause OpenSSL to crash, resulting in a denial of service, or possibly
+execute arbitrary code. (CVE-2026-31789)
+
+Simo Sorce discovered that OpenSSL incorrectly handled failures in RSA KEM
+RSASVE Encapsulation. A remote attacker could possibly use this issue to
+obtain sensitive information. (CVE-2026-31790)|affected='openssl' package(s) on Ubuntu 22.04, Ubuntu 24.04, Ubuntu 25.10.|impact=|solution=Please install the updated package(s).|vuldetect=Checks if a vulnerable package version is present on the target host.|solution_type=VendorFix</tags><solution type="VendorFix">Please install the updated package(s).</solution><refs><ref type="cert-bund" id="WID-SEC-2026-3167" /><ref type="cert-bund" id="WID-SEC-2026-2919" /><ref type="cert-bund" id="WID-SEC-2026-2437" /><ref type="cert-bund" id="WID-SEC-2026-1198" /><ref type="cert-bund" id="WID-SEC-2026-0995" /><ref type="cert-bund" id="WID-SEC-2026-0729" /><ref type="dfn-cert" id="DFN-CERT-2026-6668" /><ref type="dfn-cert" id="DFN-CERT-2026-6539" /><ref type="dfn-cert" id="DFN-CERT-2026-5782" /><ref type="dfn-cert" id="DFN-CERT-2026-4570" /><ref type="dfn-cert" id="DFN-CERT-2026-4320" /><ref type="dfn-cert" id="DFN-CERT-2026-3871" /><ref type="dfn-cert" id="DFN-CERT-2026-3867" /><ref type="dfn-cert" id="DFN-CERT-2026-3796" /><ref type="dfn-cert" id="DFN-CERT-2026-3692" /><ref type="dfn-cert" id="DFN-CERT-2026-3620" /><ref type="dfn-cert" id="DFN-CERT-2026-3439" /><ref type="dfn-cert" id="DFN-CERT-2026-3145" /><ref type="dfn-cert" id="DFN-CERT-2026-2969" /><ref type="dfn-cert" id="DFN-CERT-2026-2934" /><ref type="dfn-cert" id="DFN-CERT-2026-2802" /><ref type="dfn-cert" id="DFN-CERT-2026-2722" /><ref type="dfn-cert" id="DFN-CERT-2026-2672" /><ref type="dfn-cert" id="DFN-CERT-2026-2542" /><ref type="dfn-cert" id="DFN-CERT-2026-1813" /><ref type="dfn-cert" id="DFN-CERT-2026-1803" /><ref type="dfn-cert" id="DFN-CERT-2026-1641" /><ref type="dfn-cert" id="DFN-CERT-2026-1640" /><ref type="dfn-cert" id="DFN-CERT-2026-1579" /><ref type="dfn-cert" id="DFN-CERT-2026-1521" /><ref type="dfn-cert" id="DFN-CERT-2026-1505" /><ref type="dfn-cert" id="DFN-CERT-2026-1408" /><ref type="dfn-cert" id="DFN-CERT-2026-1392" /><ref type="dfn-cert" id="DFN-CERT-2026-1369" /><ref type="dfn-cert" id="DFN-CERT-2026-1349" /><ref type="dfn-cert" id="DFN-CERT-2026-1341" /><ref type="dfn-cert" id="DFN-CERT-2026-0969" /></refs></nvt><scan_nvt_version>2026-04-24T05:02:29Z</scan_nvt_version><threat>Critical</threat><severity>9.8</severity><qod><value>97</value><type /></qod><description>
+Vulnerable package:   libssl3t64
+Installed version:    libssl3t64-3.0.13-0ubuntu3
+Fixed version:      &gt;=libssl3t64-3.0.13-0ubuntu3.9
+
+Vulnerable package:   openssl
+Installed version:    openssl-3.0.13-0ubuntu3
+Fixed version:      &gt;=openssl-3.0.13-0ubuntu3.9
+</description><original_threat>Critical</original_threat><original_severity>9.8</original_severity><compliance>undefined</compliance></result><result id="059ba3a5-0693-4d73-9353-1677a5bebcd4"><name>PostgreSQL No Password Protection (PostgreSQL Protocol) - Active Check</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:10:31Z</modification_time><comment /><creation_time>2026-11-20T15:10:31Z</creation_time><detection><result id="389af798-0166-4eb0-accb-ab6c6e5193a7"><details><detail><name>product</name><value>cpe:/a:postgresql:postgresql</value></detail><detail><name>location</name><value>5432/tcp</value></detail><detail><name>source_oid</name><value>1.3.6.1.4.1.25623.1.0.128025</value></detail><detail><name>source_name</name><value>PostgreSQL Detection Consolidation</value></detail></details></result></detection><host>10.10.10.31<asset asset_id="bcefc052-a888-460d-a77f-80e71979d9f7" /><hostname>db-01</hostname></host><port>5432/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.103798"><type>nvt</type><name>PostgreSQL No Password Protection (PostgreSQL Protocol) - Active Check</name><family>Databases</family><cvss_base>9.0</cvss_base><severities score="9.0"><severity type="cvss_base_v2"><origin /><date>2013-10-07T12:28:02Z</date><score>9.0</score><value>AV:N/AC:L/Au:N/C:C/I:P/A:P</value></severity></severities><tags>cvss_base_vector=AV:N/AC:L/Au:N/C:C/I:P/A:P|summary=It was possible to login into the remote PostgreSQL as user
+  'postgres' without using a password.|insight=|affected=|impact=This issue may be exploited by a remote attacker to gain access
+  to sensitive information.|solution=Set a password as soon as possible.|vuldetect=Sends multiple TCP requests and checks if the remote
+  PostgreSQL server is protected by a password.
+
+  Notes:
+
+  - No scan result is expected if localhost (127.0.0.1) was scanned (self scanning)
+
+  - If the scanned network is e.g. a private LAN / private WAN which contains systems not accessible
+  to the public (access restricted) and it is accepted that the service is accessible without
+  authentication please set the 'Network type' configuration of the following VT to e.g.
+  'Private LAN' or 'Private WAN':
+
+  Global variable settings (OID: 1.3.6.1.4.1.25623.1.0.12288)|solution_type=Mitigation</tags><solution type="Mitigation">Set a password as soon as possible.</solution></nvt><scan_nvt_version>2026-09-11T15:35:37Z</scan_nvt_version><threat>Critical</threat><severity>9.0</severity><qod><value>99</value><type /></qod><description /><original_threat>Critical</original_threat><original_severity>9</original_severity><compliance>undefined</compliance></result><result id="c2a206f4-b6d8-4749-83f9-7aa6d49522d5"><name>Missing Linux Kernel mitigations for 'Processor MMIO Stale Data' hardware vulnerabilities (INTEL-SA-00615)</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:07:14Z</modification_time><comment /><creation_time>2026-11-20T15:07:14Z</creation_time><detection><result id="72f449d2-4af3-4846-b6b7-19a7134f961a"><details><detail><name>product</name><value>cpe:/a:linux:kernel</value></detail><detail><name>location</name><value>general/tcp</value></detail><detail><name>source_oid</name><value>1.3.6.1.4.1.25623.1.0.108765</value></detail><detail><name>source_name</name><value>Detection of Linux Kernel mitigation status for hardware vulnerabilities</value></detail></details></result></detection><host>10.10.10.31<asset asset_id="bcefc052-a888-460d-a77f-80e71979d9f7" /><hostname>db-01</hostname></host><port>general/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.104247"><type>nvt</type><name>Missing Linux Kernel mitigations for 'Processor MMIO Stale Data' hardware vulnerabilities (INTEL-SA-00615)</name><family>General</family><cvss_base>5.5</cvss_base><severities score="5.5"><severity type="cvss_base_v3"><origin>NVD</origin><date>2022-07-07T11:15:00Z</date><score>5.5</score><value>CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N</value></severity></severities><tags>cvss_base_vector=CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N|summary=The remote host is missing one or more known mitigation(s) on
+  Linux Kernel side for the referenced 'Processor MMIO Stale Data' hardware vulnerabilities.|insight=|affected=Various Intel CPUs. Please see the references for the full list
+  of affected CPUs.|impact=|solution=The following solutions exist:
+
+  - Update to a more recent Linux Kernel to receive mitigations on Kernel level and info about
+  the mitigation status from it
+
+  - Enable the mitigation(s) in the Linux Kernel (might be disabled depending on the configuration)
+
+  Additional possible mitigations (if provided by the vendor) are to:
+
+  - install a Microcode update
+
+  - update the BIOS of the Mainboard
+
+  Note: Please create an override for this result if one of the following applies:
+
+  - the sysfs file is not available but other mitigations like a Microcode update is already in
+  place
+
+  - the sysfs file is not available but the CPU of the host is not affected
+
+  - the reporting of the Linux Kernel is not correct (this is out of the control of this VT)|vuldetect=Checks previous gathered information on the mitigation status
+  reported by the Linux Kernel.|solution_type=VendorFix</tags><solution type="VendorFix">The following solutions exist:
+
+  - Update to a more recent Linux Kernel to receive mitigations on Kernel level and info about
+  the mitigation status from it
+
+  - Enable the mitigation(s) in the Linux Kernel (might be disabled depending on the configuration)
+
+  Additional possible mitigations (if provided by the vendor) are to:
+
+  - install a Microcode update
+
+  - update the BIOS of the Mainboard
+
+  Note: Please create an override for this result if one of the following applies:
+
+  - the sysfs file is not available but other mitigations like a Microcode update is already in
+  place
+
+  - the sysfs file is not available but the CPU of the host is not affected
+
+  - the reporting of the Linux Kernel is not correct (this is out of the control of this VT)</solution><refs><ref type="cert-bund" id="WID-SEC-2023-2031" /><ref type="cert-bund" id="WID-SEC-2023-1432" /><ref type="cert-bund" id="WID-SEC-2022-1767" /><ref type="cert-bund" id="WID-SEC-2022-0336" /><ref type="cert-bund" id="WID-SEC-2022-0330" /><ref type="cert-bund" id="WID-SEC-2022-0303" /><ref type="dfn-cert" id="DFN-CERT-2023-1230" /><ref type="dfn-cert" id="DFN-CERT-2023-0376" /><ref type="dfn-cert" id="DFN-CERT-2022-2858" /><ref type="dfn-cert" id="DFN-CERT-2022-2569" /><ref type="dfn-cert" id="DFN-CERT-2022-2446" /><ref type="dfn-cert" id="DFN-CERT-2022-2304" /><ref type="dfn-cert" id="DFN-CERT-2022-1725" /><ref type="dfn-cert" id="DFN-CERT-2022-1664" /><ref type="dfn-cert" id="DFN-CERT-2022-1663" /><ref type="dfn-cert" id="DFN-CERT-2022-1661" /><ref type="dfn-cert" id="DFN-CERT-2022-1640" /><ref type="dfn-cert" id="DFN-CERT-2022-1636" /><ref type="dfn-cert" id="DFN-CERT-2022-1596" /><ref type="dfn-cert" id="DFN-CERT-2022-1575" /><ref type="dfn-cert" id="DFN-CERT-2022-1552" /><ref type="dfn-cert" id="DFN-CERT-2022-1529" /><ref type="dfn-cert" id="DFN-CERT-2022-1523" /><ref type="dfn-cert" id="DFN-CERT-2022-1519" /><ref type="dfn-cert" id="DFN-CERT-2022-1488" /><ref type="dfn-cert" id="DFN-CERT-2022-1481" /><ref type="dfn-cert" id="DFN-CERT-2022-1424" /><ref type="dfn-cert" id="DFN-CERT-2022-1413" /><ref type="dfn-cert" id="DFN-CERT-2022-1405" /><ref type="dfn-cert" id="DFN-CERT-2022-1378" /><ref type="dfn-cert" id="DFN-CERT-2022-1375" /><ref type="dfn-cert" id="DFN-CERT-2022-1371" /><ref type="dfn-cert" id="DFN-CERT-2022-1369" /><ref type="dfn-cert" id="DFN-CERT-2022-1365" /><ref type="dfn-cert" id="DFN-CERT-2022-1358" /><ref type="dfn-cert" id="DFN-CERT-2022-1345" /><ref type="dfn-cert" id="DFN-CERT-2022-1343" /><ref type="dfn-cert" id="DFN-CERT-2022-1342" /><ref type="dfn-cert" id="DFN-CERT-2022-1341" /><ref type="dfn-cert" id="DFN-CERT-2022-1338" /><ref type="dfn-cert" id="DFN-CERT-2022-1336" /><ref type="dfn-cert" id="DFN-CERT-2022-1334" /><ref type="dfn-cert" id="DFN-CERT-2022-1333" /><ref type="dfn-cert" id="DFN-CERT-2022-1328" /></refs></nvt><scan_nvt_version>2026-10-21T05:48:28Z</scan_nvt_version><threat>Medium</threat><severity>5.5</severity><qod><value>80</value><type /></qod><description>The Linux Kernel on the remote host is missing the mitigation for the "mmio_stale_data" hardware vulnerabilities as reported by the sysfs interface:
+
+sysfs file checked                                      | Linux Kernel status (SSH response)
+--------------------------------------------------------------------------------------------
+/sys/devices/system/cpu/vulnerabilities/mmio_stale_data | Unknown: No mitigations
+
+Notes on the "Linux Kernel status (SSH response)" column:
+- "sysfs file missing" status: The sysfs interface is available but the sysfs file for this specific vulnerability is missing. This means the current Linux Kernel doesn't know this vulnerability yet. Based on this it is assumed that it doesn't provide any mitigation and that the target system is vulnerable. Please create an override for this result if it was determined that the CPU of the host is not affected.
+- A status including "Mitigation:", "Unknown:", "Not affected" or "Vulnerable" are reported directly by the Linux Kernel.
+- A status containing both "Mitigation:" and "vulnerable" indicates that a mitigation is active but the Linux Kernel still reports a remaining exposure.
+- A status of "Unknown: No mitigations" indicates that the Linux kernel cannot determine whether the CPU is affected and does not attempt any mitigation. This does not necessarily mean that the CPU is vulnerable. Please create an override for this result if it was determined that the CPU of the host is not affected.
+- All other status strings are responses to various SSH commands.
+</description><original_threat>Medium</original_threat><original_severity>5.5</original_severity><compliance>undefined</compliance></result><result id="46b1be90-d9d2-4765-9e2a-a11c3d734fe0"><name>Missing Linux Kernel mitigations for 'Processor MMIO Stale Data' hardware vulnerabilities (INTEL-SA-00615)</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:03:53Z</modification_time><comment /><creation_time>2026-11-20T15:03:53Z</creation_time><detection><result id="f80f20f3-60eb-426a-9ca4-2368e117eebb"><details><detail><name>product</name><value>cpe:/a:linux:kernel</value></detail><detail><name>location</name><value>general/tcp</value></detail><detail><name>source_oid</name><value>1.3.6.1.4.1.25623.1.0.108765</value></detail><detail><name>source_name</name><value>Detection of Linux Kernel mitigation status for hardware vulnerabilities</value></detail></details></result></detection><host>10.10.10.21<asset asset_id="76131150-bf62-4a18-a9b9-caef553d3195" /><hostname>web-01</hostname></host><port>general/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.104247"><type>nvt</type><name>Missing Linux Kernel mitigations for 'Processor MMIO Stale Data' hardware vulnerabilities (INTEL-SA-00615)</name><family>General</family><cvss_base>5.5</cvss_base><severities score="5.5"><severity type="cvss_base_v3"><origin>NVD</origin><date>2022-07-07T11:15:00Z</date><score>5.5</score><value>CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N</value></severity></severities><tags>cvss_base_vector=CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N|summary=The remote host is missing one or more known mitigation(s) on
+  Linux Kernel side for the referenced 'Processor MMIO Stale Data' hardware vulnerabilities.|insight=|affected=Various Intel CPUs. Please see the references for the full list
+  of affected CPUs.|impact=|solution=The following solutions exist:
+
+  - Update to a more recent Linux Kernel to receive mitigations on Kernel level and info about
+  the mitigation status from it
+
+  - Enable the mitigation(s) in the Linux Kernel (might be disabled depending on the configuration)
+
+  Additional possible mitigations (if provided by the vendor) are to:
+
+  - install a Microcode update
+
+  - update the BIOS of the Mainboard
+
+  Note: Please create an override for this result if one of the following applies:
+
+  - the sysfs file is not available but other mitigations like a Microcode update is already in
+  place
+
+  - the sysfs file is not available but the CPU of the host is not affected
+
+  - the reporting of the Linux Kernel is not correct (this is out of the control of this VT)|vuldetect=Checks previous gathered information on the mitigation status
+  reported by the Linux Kernel.|solution_type=VendorFix</tags><solution type="VendorFix">The following solutions exist:
+
+  - Update to a more recent Linux Kernel to receive mitigations on Kernel level and info about
+  the mitigation status from it
+
+  - Enable the mitigation(s) in the Linux Kernel (might be disabled depending on the configuration)
+
+  Additional possible mitigations (if provided by the vendor) are to:
+
+  - install a Microcode update
+
+  - update the BIOS of the Mainboard
+
+  Note: Please create an override for this result if one of the following applies:
+
+  - the sysfs file is not available but other mitigations like a Microcode update is already in
+  place
+
+  - the sysfs file is not available but the CPU of the host is not affected
+
+  - the reporting of the Linux Kernel is not correct (this is out of the control of this VT)</solution><refs><ref type="cert-bund" id="WID-SEC-2023-2031" /><ref type="cert-bund" id="WID-SEC-2023-1432" /><ref type="cert-bund" id="WID-SEC-2022-1767" /><ref type="cert-bund" id="WID-SEC-2022-0336" /><ref type="cert-bund" id="WID-SEC-2022-0330" /><ref type="cert-bund" id="WID-SEC-2022-0303" /><ref type="dfn-cert" id="DFN-CERT-2023-1230" /><ref type="dfn-cert" id="DFN-CERT-2023-0376" /><ref type="dfn-cert" id="DFN-CERT-2022-2858" /><ref type="dfn-cert" id="DFN-CERT-2022-2569" /><ref type="dfn-cert" id="DFN-CERT-2022-2446" /><ref type="dfn-cert" id="DFN-CERT-2022-2304" /><ref type="dfn-cert" id="DFN-CERT-2022-1725" /><ref type="dfn-cert" id="DFN-CERT-2022-1664" /><ref type="dfn-cert" id="DFN-CERT-2022-1663" /><ref type="dfn-cert" id="DFN-CERT-2022-1661" /><ref type="dfn-cert" id="DFN-CERT-2022-1640" /><ref type="dfn-cert" id="DFN-CERT-2022-1636" /><ref type="dfn-cert" id="DFN-CERT-2022-1596" /><ref type="dfn-cert" id="DFN-CERT-2022-1575" /><ref type="dfn-cert" id="DFN-CERT-2022-1552" /><ref type="dfn-cert" id="DFN-CERT-2022-1529" /><ref type="dfn-cert" id="DFN-CERT-2022-1523" /><ref type="dfn-cert" id="DFN-CERT-2022-1519" /><ref type="dfn-cert" id="DFN-CERT-2022-1488" /><ref type="dfn-cert" id="DFN-CERT-2022-1481" /><ref type="dfn-cert" id="DFN-CERT-2022-1424" /><ref type="dfn-cert" id="DFN-CERT-2022-1413" /><ref type="dfn-cert" id="DFN-CERT-2022-1405" /><ref type="dfn-cert" id="DFN-CERT-2022-1378" /><ref type="dfn-cert" id="DFN-CERT-2022-1375" /><ref type="dfn-cert" id="DFN-CERT-2022-1371" /><ref type="dfn-cert" id="DFN-CERT-2022-1369" /><ref type="dfn-cert" id="DFN-CERT-2022-1365" /><ref type="dfn-cert" id="DFN-CERT-2022-1358" /><ref type="dfn-cert" id="DFN-CERT-2022-1345" /><ref type="dfn-cert" id="DFN-CERT-2022-1343" /><ref type="dfn-cert" id="DFN-CERT-2022-1342" /><ref type="dfn-cert" id="DFN-CERT-2022-1341" /><ref type="dfn-cert" id="DFN-CERT-2022-1338" /><ref type="dfn-cert" id="DFN-CERT-2022-1336" /><ref type="dfn-cert" id="DFN-CERT-2022-1334" /><ref type="dfn-cert" id="DFN-CERT-2022-1333" /><ref type="dfn-cert" id="DFN-CERT-2022-1328" /></refs></nvt><scan_nvt_version>2026-10-21T05:48:28Z</scan_nvt_version><threat>Medium</threat><severity>5.5</severity><qod><value>80</value><type /></qod><description>The Linux Kernel on the remote host is missing the mitigation for the "mmio_stale_data" hardware vulnerabilities as reported by the sysfs interface:
+
+sysfs file checked                                      | Linux Kernel status (SSH response)
+--------------------------------------------------------------------------------------------
+/sys/devices/system/cpu/vulnerabilities/mmio_stale_data | Unknown: No mitigations
+
+Notes on the "Linux Kernel status (SSH response)" column:
+- "sysfs file missing" status: The sysfs interface is available but the sysfs file for this specific vulnerability is missing. This means the current Linux Kernel doesn't know this vulnerability yet. Based on this it is assumed that it doesn't provide any mitigation and that the target system is vulnerable. Please create an override for this result if it was determined that the CPU of the host is not affected.
+- A status including "Mitigation:", "Unknown:", "Not affected" or "Vulnerable" are reported directly by the Linux Kernel.
+- A status containing both "Mitigation:" and "vulnerable" indicates that a mitigation is active but the Linux Kernel still reports a remaining exposure.
+- A status of "Unknown: No mitigations" indicates that the Linux kernel cannot determine whether the CPU is affected and does not attempt any mitigation. This does not necessarily mean that the CPU is vulnerable. Please create an override for this result if it was determined that the CPU of the host is not affected.
+- All other status strings are responses to various SSH commands.
+</description><original_threat>Medium</original_threat><original_severity>5.5</original_severity><compliance>undefined</compliance></result><result id="cf8dafee-7724-47b6-a2d8-152573f74ef0"><name>DCE/RPC and MSRPC Services Enumeration Reporting</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:05:08Z</modification_time><comment /><creation_time>2026-11-20T15:05:08Z</creation_time><host>10.10.10.51<asset asset_id="166b90c6-4dae-4f55-98d4-5a0db7a253c8" /><hostname>ws-01</hostname></host><port>135/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.10736"><type>nvt</type><name>DCE/RPC and MSRPC Services Enumeration Reporting</name><family>Windows</family><cvss_base>5.0</cvss_base><severities score="5.0"><severity type="cvss_base_v2"><origin /><date>2017-01-12T14:08:04Z</date><score>5.0</score><value>AV:N/AC:L/Au:N/C:P/I:N/A:N</value></severity></severities><tags>cvss_base_vector=AV:N/AC:L/Au:N/C:P/I:N/A:N|summary=Distributed Computing Environment / Remote Procedure Calls
+  (DCE/RPC) or MSRPC based service enumeration reporting.|insight=DCE/RPC or MSRPC services running on the remote host can be
+  enumerated by connecting on port 135 and doing the appropriate queries.|affected=All systems exposing / disclosing information via DCE/RPC or
+  MSRPC services.|impact=An attacker may use this information to gain more knowledge about
+  the remote host and to conduct further attacks based on it.|solution=Filter incoming traffic to this ports.|vuldetect=Reports previously collected (via 'DCE/RPC and MSRPC Services
+  Enumeration' OID: 1.3.6.1.4.1.25623.1.0.108044) DCE/RPC or MSRPC services.
+
+  This VT is reporting a severity by default. If the scanned network is e.g. a private LAN / private
+  WAN which contains systems not accessible to the public (access restricted) and it is accepted
+  that the service is disclosing information to this network please set the 'Network type'
+  configuration of the following VT to e.g. 'Private LAN' or 'Private WAN':
+
+  Global variable settings (OID: 1.3.6.1.4.1.25623.1.0.12288)
+
+  In this case a 'Log' level result is used instead.|solution_type=Mitigation</tags><solution type="Mitigation">Filter incoming traffic to this ports.</solution></nvt><scan_nvt_version>2026-09-02T05:46:18Z</scan_nvt_version><threat>Medium</threat><severity>5.0</severity><qod><value>80</value><type /></qod><description>Here is the list of DCE/RPC or MSRPC services running on this host via the TCP protocol:
+
+Port: 49664/tcp
+
+     UUID: 12345778-1234-abcd-ef00-0123456789ac, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49664]
+     Named pipe : lsass
+     Win32 service or process : lsass.exe
+     Description : SAM access
+
+     UUID: 51a227ae-825b-41f2-b4a9-1ac9557a1018, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49664]
+     Annotation: Ngc Pop Key Service
+
+     UUID: 8fb74744-b2ff-4c00-be0d-9ef9a191fe1b, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49664]
+     Annotation: Ngc Pop Key Service
+
+     UUID: b25a52bf-e5dd-4f4a-aea6-8ca7272a0e86, version 2
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49664]
+     Annotation: KeyIso
+
+Port: 49665/tcp
+
+     UUID: d95afe70-a6d5-4259-822e-2c84da1ddb0d, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49665]
+
+Port: 49666/tcp
+
+     UUID: f6beaff7-1e19-4fbb-9f8f-b89e2018337c, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49666]
+     Annotation: Event log TCPIP
+
+Port: 49667/tcp
+
+     UUID: 3a9ef155-691d-4449-8d05-09ad57031823, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49667]
+
+     UUID: 86d35949-83c9-4044-b424-db363231fd0c, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49667]
+
+Port: 49668/tcp
+
+     UUID: 29770a8f-829b-4158-90a2-78cd488501f7, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49668]
+
+Port: 49669/tcp
+
+     UUID: 0b6edbfa-4a24-4fc6-8a23-942b1eca65d1, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49669]
+
+     UUID: 12345678-1234-abcd-ef00-0123456789ab, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49669]
+     Named pipe : spoolss
+     Win32 service or process : spoolsv.exe
+     Description : Spooler service
+
+     UUID: 4a452661-8290-4b36-8fbe-7f4093a94978, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49669]
+
+     UUID: 76f03f96-cdfd-44fc-a22c-64950a001209, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49669]
+
+     UUID: ae33069b-a2a8-46ee-a235-ddfd339be281, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49669]
+
+Port: 49670/tcp
+
+     UUID: 367abb81-9844-35f1-ad32-98f038001003, version 2
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49670]
+
+Port: 49671/tcp
+
+     UUID: 6b5bdd1e-528c-422c-af8c-a4079be4fe48, version 1
+     Endpoint: ncacn_ip_tcp:10.10.10.51[49671]
+     Annotation: Remote Fw APIs
+
+Note: DCE/RPC or MSRPC services running on this host locally were identified. Reporting this list is not enabled by default due to the possible large size of this list. See the script preferences to enable this reporting.
+</description><original_threat>Medium</original_threat><original_severity>5</original_severity><compliance>undefined</compliance></result><result id="e7ad9d2f-1c9c-4e47-bb55-9825fffc67a2"><name>SSL/TLS: Deprecated TLSv1.0 and TLSv1.1 Protocol Detection</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:04:23Z</modification_time><comment /><creation_time>2026-11-20T15:04:23Z</creation_time><detection><result id="bd615f97-a17d-4cd4-a04a-65cbf161cdd2"><details><detail><name>product</name><value>cpe:/a:ietf:transport_layer_security:1.0</value></detail><detail><name>location</name><value>3389/tcp</value></detail><detail><name>source_oid</name><value>1.3.6.1.4.1.25623.1.0.105782</value></detail><detail><name>source_name</name><value>SSL/TLS: Version Detection</value></detail></details></result></detection><host>10.10.10.51<asset asset_id="166b90c6-4dae-4f55-98d4-5a0db7a253c8" /><hostname>ws-01</hostname></host><port>3389/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.117274"><type>nvt</type><name>SSL/TLS: Deprecated TLSv1.0 and TLSv1.1 Protocol Detection</name><family>SSL and TLS</family><cvss_base>4.3</cvss_base><severities score="4.3"><severity type="cvss_base_v2"><origin /><date>2021-03-25T10:41:42Z</date><score>4.3</score><value>AV:N/AC:M/Au:N/C:N/I:P/A:N</value></severity></severities><tags>cvss_base_vector=AV:N/AC:M/Au:N/C:N/I:P/A:N|summary=It was possible to detect the usage of the deprecated TLSv1.0
+  and/or TLSv1.1 protocol on this system.|insight=The TLSv1.0 and TLSv1.1 protocols contain known cryptographic
+  flaws like:
+
+  - CVE-2011-3389: Browser Exploit Against SSL/TLS (BEAST)
+
+  - CVE-2015-0204: Factoring Attack on RSA-EXPORT Keys Padding Oracle On Downgraded Legacy
+  Encryption (FREAK)|affected=- All services providing an encrypted communication using the
+  TLSv1.0 and/or TLSv1.1 protocols
+
+  - CVE-2023-41928: Kiloview P1 4G and P2 4G Video Encoder
+
+  - CVE-2024-41270: Gorush v1.18.4
+
+  - CVE-2025-3200: Multiple products from Wiesemann &amp; Theis|impact=An attacker might be able to use the known cryptographic flaws to
+  eavesdrop the connection between clients and the service to get access to sensitive data
+  transferred within the secured connection.
+
+  Furthermore newly uncovered vulnerabilities in this protocols won't receive security updates
+  anymore.|solution=It is recommended to disable the deprecated TLSv1.0 and/or
+  TLSv1.1 protocols in favor of the TLSv1.2+ protocols.
+
+  Please see the references for more resources supporting you with this task.|vuldetect=Checks the used TLS protocols of the services provided by this
+  system.|solution_type=Mitigation</tags><solution type="Mitigation">It is recommended to disable the deprecated TLSv1.0 and/or
+  TLSv1.1 protocols in favor of the TLSv1.2+ protocols.
+
+  Please see the references for more resources supporting you with this task.</solution><refs><ref type="cert-bund" id="WID-SEC-2026-0180" /><ref type="cert-bund" id="WID-SEC-2023-1435" /><ref type="cert-bund" id="CB-K18/0799" /><ref type="cert-bund" id="CB-K16/1289" /><ref type="cert-bund" id="CB-K16/1096" /><ref type="cert-bund" id="CB-K15/1751" /><ref type="cert-bund" id="CB-K15/1266" /><ref type="cert-bund" id="CB-K15/0850" /><ref type="cert-bund" id="CB-K15/0764" /><ref type="cert-bund" id="CB-K15/0720" /><ref type="cert-bund" id="CB-K15/0548" /><ref type="cert-bund" id="CB-K15/0526" /><ref type="cert-bund" id="CB-K15/0509" /><ref type="cert-bund" id="CB-K15/0493" /><ref type="cert-bund" id="CB-K15/0384" /><ref type="cert-bund" id="CB-K15/0365" /><ref type="cert-bund" id="CB-K15/0364" /><ref type="cert-bund" id="CB-K15/0302" /><ref type="cert-bund" id="CB-K15/0192" /><ref type="cert-bund" id="CB-K15/0079" /><ref type="cert-bund" id="CB-K15/0016" /><ref type="cert-bund" id="CB-K14/1342" /><ref type="cert-bund" id="CB-K14/0231" /><ref type="cert-bund" id="CB-K13/0845" /><ref type="cert-bund" id="CB-K13/0796" /><ref type="cert-bund" id="CB-K13/0790" /><ref type="dfn-cert" id="DFN-CERT-2020-0177" /><ref type="dfn-cert" id="DFN-CERT-2020-0111" /><ref type="dfn-cert" id="DFN-CERT-2019-0068" /><ref type="dfn-cert" id="DFN-CERT-2018-1441" /><ref type="dfn-cert" id="DFN-CERT-2018-1408" /><ref type="dfn-cert" id="DFN-CERT-2016-1372" /><ref type="dfn-cert" id="DFN-CERT-2016-1164" /><ref type="dfn-cert" id="DFN-CERT-2016-0388" /><ref type="dfn-cert" id="DFN-CERT-2015-1853" /><ref type="dfn-cert" id="DFN-CERT-2015-1332" /><ref type="dfn-cert" id="DFN-CERT-2015-0884" /><ref type="dfn-cert" id="DFN-CERT-2015-0800" /><ref type="dfn-cert" id="DFN-CERT-2015-0758" /><ref type="dfn-cert" id="DFN-CERT-2015-0567" /><ref type="dfn-cert" id="DFN-CERT-2015-0544" /><ref type="dfn-cert" id="DFN-CERT-2015-0530" /><ref type="dfn-cert" id="DFN-CERT-2015-0396" /><ref type="dfn-cert" id="DFN-CERT-2015-0375" /><ref type="dfn-cert" id="DFN-CERT-2015-0374" /><ref type="dfn-cert" id="DFN-CERT-2015-0305" /><ref type="dfn-cert" id="DFN-CERT-2015-0199" /><ref type="dfn-cert" id="DFN-CERT-2015-0079" /><ref type="dfn-cert" id="DFN-CERT-2015-0021" /><ref type="dfn-cert" id="DFN-CERT-2014-1414" /><ref type="dfn-cert" id="DFN-CERT-2013-1847" /><ref type="dfn-cert" id="DFN-CERT-2013-1792" /><ref type="dfn-cert" id="DFN-CERT-2012-1979" /><ref type="dfn-cert" id="DFN-CERT-2012-1829" /><ref type="dfn-cert" id="DFN-CERT-2012-1530" /><ref type="dfn-cert" id="DFN-CERT-2012-1380" /><ref type="dfn-cert" id="DFN-CERT-2012-1377" /><ref type="dfn-cert" id="DFN-CERT-2012-1292" /><ref type="dfn-cert" id="DFN-CERT-2012-1214" /><ref type="dfn-cert" id="DFN-CERT-2012-1213" /><ref type="dfn-cert" id="DFN-CERT-2012-1180" /><ref type="dfn-cert" id="DFN-CERT-2012-1156" /><ref type="dfn-cert" id="DFN-CERT-2012-1155" /><ref type="dfn-cert" id="DFN-CERT-2012-1039" /><ref type="dfn-cert" id="DFN-CERT-2012-0956" /><ref type="dfn-cert" id="DFN-CERT-2012-0908" /><ref type="dfn-cert" id="DFN-CERT-2012-0868" /><ref type="dfn-cert" id="DFN-CERT-2012-0867" /><ref type="dfn-cert" id="DFN-CERT-2012-0848" /><ref type="dfn-cert" id="DFN-CERT-2012-0838" /><ref type="dfn-cert" id="DFN-CERT-2012-0776" /><ref type="dfn-cert" id="DFN-CERT-2012-0722" /><ref type="dfn-cert" id="DFN-CERT-2012-0638" /><ref type="dfn-cert" id="DFN-CERT-2012-0627" /><ref type="dfn-cert" id="DFN-CERT-2012-0451" /><ref type="dfn-cert" id="DFN-CERT-2012-0418" /><ref type="dfn-cert" id="DFN-CERT-2012-0354" /><ref type="dfn-cert" id="DFN-CERT-2012-0234" /><ref type="dfn-cert" id="DFN-CERT-2012-0221" /><ref type="dfn-cert" id="DFN-CERT-2012-0177" /><ref type="dfn-cert" id="DFN-CERT-2012-0170" /><ref type="dfn-cert" id="DFN-CERT-2012-0146" /><ref type="dfn-cert" id="DFN-CERT-2012-0142" /><ref type="dfn-cert" id="DFN-CERT-2012-0126" /><ref type="dfn-cert" id="DFN-CERT-2012-0123" /><ref type="dfn-cert" id="DFN-CERT-2012-0095" /><ref type="dfn-cert" id="DFN-CERT-2012-0051" /><ref type="dfn-cert" id="DFN-CERT-2012-0047" /><ref type="dfn-cert" id="DFN-CERT-2012-0021" /><ref type="dfn-cert" id="DFN-CERT-2011-1953" /><ref type="dfn-cert" id="DFN-CERT-2011-1946" /><ref type="dfn-cert" id="DFN-CERT-2011-1844" /><ref type="dfn-cert" id="DFN-CERT-2011-1826" /><ref type="dfn-cert" id="DFN-CERT-2011-1774" /><ref type="dfn-cert" id="DFN-CERT-2011-1743" /><ref type="dfn-cert" id="DFN-CERT-2011-1738" /><ref type="dfn-cert" id="DFN-CERT-2011-1706" /><ref type="dfn-cert" id="DFN-CERT-2011-1628" /><ref type="dfn-cert" id="DFN-CERT-2011-1627" /><ref type="dfn-cert" id="DFN-CERT-2011-1619" /><ref type="dfn-cert" id="DFN-CERT-2011-1482" /></refs></nvt><scan_nvt_version>2026-06-03T07:18:10Z</scan_nvt_version><threat>Medium</threat><severity>4.3</severity><qod><value>98</value><type /></qod><description>In addition to TLSv1.2+ the service is also providing the deprecated TLSv1.0 and TLSv1.1 protocols and supports one or more ciphers. Those supported ciphers can be found in the 'SSL/TLS: Report Supported Cipher Suites' (OID: 1.3.6.1.4.1.25623.1.0.802067) VT.
+</description><original_threat>Medium</original_threat><original_severity>4.3</original_severity><compliance>undefined</compliance></result><result id="ee7554b4-7c70-4f0b-9039-b22d75b3938f"><name>TCP Timestamps Information Disclosure</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:03:08Z</modification_time><comment /><creation_time>2026-11-20T15:03:08Z</creation_time><host>10.10.10.22<asset asset_id="63a6e7d4-4dd1-4d9d-a92d-493032b1d3bc" /><hostname>golden-01</hostname></host><port>general/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.80091"><type>nvt</type><name>TCP Timestamps Information Disclosure</name><family>General</family><cvss_base>2.6</cvss_base><severities score="2.6"><severity type="cvss_base_v2"><origin /><date>2008-10-24T21:33:44Z</date><score>2.6</score><value>AV:N/AC:H/Au:N/C:P/I:N/A:N</value></severity></severities><tags>cvss_base_vector=AV:N/AC:H/Au:N/C:P/I:N/A:N|summary=The remote host implements TCP timestamps and therefore allows
+  to compute the uptime.|insight=The remote host implements TCP timestamps, as defined by
+  RFC1323/RFC7323.|affected=TCP implementations that implement RFC1323/RFC7323.|impact=A side effect of this feature is that the uptime of the remote
+  host can sometimes be computed.|solution=To disable TCP timestamps on linux add the line
+  'net.ipv4.tcp_timestamps = 0' to /etc/sysctl.conf. Execute 'sysctl -p' to apply the settings at
+  runtime.
+
+  To disable TCP timestamps on Windows execute 'netsh int tcp set global timestamps=disabled'
+
+  Starting with Windows Server 2008 and Vista, the timestamp can not be completely disabled.
+
+  The default behavior of the TCP/IP stack on this Systems is to not use the Timestamp options when
+  initiating TCP connections, but use them if the TCP peer that is initiating communication includes
+  them in their synchronize (SYN) segment.
+
+  See the references for more information.|vuldetect=Special IP packets are forged and sent with a little delay in
+  between to the target IP. The responses are searched for a timestamps. If found, the timestamps
+  are reported.|solution_type=Mitigation</tags><solution type="Mitigation">To disable TCP timestamps on linux add the line
+  'net.ipv4.tcp_timestamps = 0' to /etc/sysctl.conf. Execute 'sysctl -p' to apply the settings at
+  runtime.
+
+  To disable TCP timestamps on Windows execute 'netsh int tcp set global timestamps=disabled'
+
+  Starting with Windows Server 2008 and Vista, the timestamp can not be completely disabled.
+
+  The default behavior of the TCP/IP stack on this Systems is to not use the Timestamp options when
+  initiating TCP connections, but use them if the TCP peer that is initiating communication includes
+  them in their synchronize (SYN) segment.
+
+  See the references for more information.</solution></nvt><scan_nvt_version>2023-12-15T16:10:08Z</scan_nvt_version><threat>Low</threat><severity>2.6</severity><qod><value>80</value><type /></qod><description>It was detected that the host implements RFC1323/RFC7323.
+
+The following timestamps were retrieved with a delay of 1 seconds in-between:
+Packet 1: 3452222383
+Packet 2: 3452223403
+</description><original_threat>Low</original_threat><original_severity>2.6</original_severity><compliance>undefined</compliance></result><result id="ee7554b4-7c70-4f0b-9039-b22d75b3938f"><name>TCP Timestamps Information Disclosure</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:03:08Z</modification_time><comment /><creation_time>2026-11-20T15:03:08Z</creation_time><host>10.10.10.22<asset asset_id="63a6e7d4-4dd1-4d9d-a92d-493032b1d3bc" /><hostname>golden-01</hostname></host><port>general/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.999001"><type>nvt</type><name>TCP Timestamps Information Disclosure</name><family>General</family><cvss_base>2.6</cvss_base><severities score="2.6"><severity type="cvss_base_v2"><origin /><date>2008-10-24T21:33:44Z</date><score>2.6</score><value>AV:N/AC:H/Au:N/C:P/I:N/A:N</value></severity></severities><tags>cvss_base_vector=AV:N/AC:H/Au:N/C:P/I:N/A:N|summary=The remote host implements TCP timestamps and therefore allows
+  to compute the uptime.|insight=The remote host implements TCP timestamps, as defined by
+  RFC1323/RFC7323.|affected=TCP implementations that implement RFC1323/RFC7323.|impact=A side effect of this feature is that the uptime of the remote
+  host can sometimes be computed.|solution=To disable TCP timestamps on linux add the line
+  'net.ipv4.tcp_timestamps = 0' to /etc/sysctl.conf. Execute 'sysctl -p' to apply the settings at
+  runtime.
+
+  To disable TCP timestamps on Windows execute 'netsh int tcp set global timestamps=disabled'
+
+  Starting with Windows Server 2008 and Vista, the timestamp can not be completely disabled.
+
+  The default behavior of the TCP/IP stack on this Systems is to not use the Timestamp options when
+  initiating TCP connections, but use them if the TCP peer that is initiating communication includes
+  them in their synchronize (SYN) segment.
+
+  See the references for more information.|vuldetect=Special IP packets are forged and sent with a little delay in
+  between to the target IP. The responses are searched for a timestamps. If found, the timestamps
+  are reported.|solution_type=Mitigation</tags><solution type="Mitigation">To disable TCP timestamps on linux add the line
+  'net.ipv4.tcp_timestamps = 0' to /etc/sysctl.conf. Execute 'sysctl -p' to apply the settings at
+  runtime.
+
+  To disable TCP timestamps on Windows execute 'netsh int tcp set global timestamps=disabled'
+
+  Starting with Windows Server 2008 and Vista, the timestamp can not be completely disabled.
+
+  The default behavior of the TCP/IP stack on this Systems is to not use the Timestamp options when
+  initiating TCP connections, but use them if the TCP peer that is initiating communication includes
+  them in their synchronize (SYN) segment.
+
+  See the references for more information.</solution></nvt><scan_nvt_version>2023-12-15T16:10:08Z</scan_nvt_version><threat>Low</threat><severity>2.6</severity><qod><value>30</value><type /></qod><description>It was detected that the host implements RFC1323/RFC7323.
+
+The following timestamps were retrieved with a delay of 1 seconds in-between:
+Packet 1: 3452222383
+Packet 2: 3452223403
+</description><original_threat>Low</original_threat><original_severity>2.6</original_severity><compliance>undefined</compliance></result><result id="ee7554b4-7c70-4f0b-9039-b22d75b3938f"><name>TCP Timestamps Information Disclosure</name><owner><name>admin</name></owner><modification_time>2026-11-20T15:03:08Z</modification_time><comment /><creation_time>2026-11-20T15:03:08Z</creation_time><host>10.10.10.22<asset asset_id="63a6e7d4-4dd1-4d9d-a92d-493032b1d3bc" /><hostname>golden-01</hostname></host><port>general/tcp</port><nvt oid="1.3.6.1.4.1.25623.1.0.999002"><type>nvt</type><name>TCP Timestamps Information Disclosure</name><family>General</family><cvss_base>2.6</cvss_base><severities score="2.6"><severity type="cvss_base_v2"><origin /><date>2008-10-24T21:33:44Z</date><score>2.6</score><value>AV:N/AC:H/Au:N/C:P/I:N/A:N</value></severity></severities><tags>cvss_base_vector=AV:N/AC:H/Au:N/C:P/I:N/A:N|summary=The remote host implements TCP timestamps and therefore allows
+  to compute the uptime.|insight=The remote host implements TCP timestamps, as defined by
+  RFC1323/RFC7323.|affected=TCP implementations that implement RFC1323/RFC7323.|impact=A side effect of this feature is that the uptime of the remote
+  host can sometimes be computed.|solution=To disable TCP timestamps on linux add the line
+  'net.ipv4.tcp_timestamps = 0' to /etc/sysctl.conf. Execute 'sysctl -p' to apply the settings at
+  runtime.
+
+  To disable TCP timestamps on Windows execute 'netsh int tcp set global timestamps=disabled'
+
+  Starting with Windows Server 2008 and Vista, the timestamp can not be completely disabled.
+
+  The default behavior of the TCP/IP stack on this Systems is to not use the Timestamp options when
+  initiating TCP connections, but use them if the TCP peer that is initiating communication includes
+  them in their synchronize (SYN) segment.
+
+  See the references for more information.|vuldetect=Special IP packets are forged and sent with a little delay in
+  between to the target IP. The responses are searched for a timestamps. If found, the timestamps
+  are reported.|solution_type=Mitigation</tags><solution type="Mitigation">To disable TCP timestamps on linux add the line
+  'net.ipv4.tcp_timestamps = 0' to /etc/sysctl.conf. Execute 'sysctl -p' to apply the settings at
+  runtime.
+
+  To disable TCP timestamps on Windows execute 'netsh int tcp set global timestamps=disabled'
+
+  Starting with Windows Server 2008 and Vista, the timestamp can not be completely disabled.
+
+  The default behavior of the TCP/IP stack on this Systems is to not use the Timestamp options when
+  initiating TCP connections, but use them if the TCP peer that is initiating communication includes
+  them in their synchronize (SYN) segment.
+
+  See the references for more information.</solution></nvt><scan_nvt_version>2023-12-15T16:10:08Z</scan_nvt_version><threat>Log</threat><severity>0.0</severity><qod><value>80</value><type /></qod><description>It was detected that the host implements RFC1323/RFC7323.
+
+The following timestamps were retrieved with a delay of 1 seconds in-between:
+Packet 1: 3452222383
+Packet 2: 3452223403
+</description><original_threat>Low</original_threat><original_severity>2.6</original_severity><compliance>undefined</compliance></result></results><result_count>333<full>333</full><filtered>29</filtered><critical><full>5</full><filtered>3</filtered></critical><hole deprecated="1"><full>35</full><filtered>2</filtered></hole><high><full>35</full><filtered>2</filtered></high><info deprecated="1"><full>45</full><filtered>11</filtered></info><low><full>45</full><filtered>11</filtered></low><log><full>166</full><filtered>0</filtered></log><warning deprecated="1"><full>82</full><filtered>13</filtered></warning><medium><full>82</full><filtered>13</filtered></medium><false_positive><full>0</full><filtered>0</filtered></false_positive></result_count><severity><full>10.0</full><filtered>10.0</filtered></severity><host><ip>10.10.10.21</ip><asset asset_id="76131150-bf62-4a18-a9b9-caef553d3195" /><asset_snapshot asset_key="ebd88c83-e04a-46ea-b41d-adffe1cd5611" /><start>2026-11-20T15:00:30Z</start><end>2026-11-20T15:20:43Z</end><port_count><page>2</page></port_count><result_count><page>15</page><critical><page>1</page></critical><hole deprecated="1"><page>2</page></hole><high><page>2</page></high><warning deprecated="1"><page>9</page></warning><medium><page>9</page></medium><info deprecated="1"><page>3</page></info><low><page>3</page></low><log><page>0</page></log><false_positive><page>0</page></false_positive></result_count><detail><name>best_os_cpe</name><value>cpe:/o:canonical:ubuntu_linux:24.04:-:lts</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.50282;</name><description>Determine OS and list of installed packages via SSH login</description></source><extra /></detail><detail><name>hostname</name><value>web-01</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.103997</name><description>Host Details</description></source><extra /></detail><detail><name>Auth-SSH-Success</name><value>Protocol SSH, Port 22, User vu</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.90022</name><description /></source><extra /></detail><detail><name>best_os_txt</name><value>Ubuntu 24.04 LTS</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.50282;</name><description>Determine OS and list of installed packages via SSH login</description></source><extra /></detail></host><host><ip>10.10.10.22</ip><asset asset_id="63a6e7d4-4dd1-4d9d-a92d-493032b1d3bc" /><asset_snapshot asset_key="3f483145-bdae-4ef4-b284-6c66eec25409" /><start>2026-11-20T15:00:30Z</start><end>2026-11-20T15:09:11Z</end><port_count><page>1</page></port_count><result_count><page>2</page><critical><page>0</page></critical><hole deprecated="1"><page>0</page></hole><high><page>0</page></high><warning deprecated="1"><page>0</page></warning><medium><page>0</page></medium><info deprecated="1"><page>2</page></info><low><page>2</page></low><log><page>0</page></log><false_positive><page>0</page></false_positive></result_count><detail><name>Auth-SSH-Failure</name><value>Protocol SSH, Port 22, User vu : Login failure</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.90022</name><description /></source><extra /></detail><detail><name>hostname</name><value>golden-01</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.103997</name><description>Host Details</description></source><extra /></detail><detail><name>best_os_txt</name><value>Ubuntu 24.04</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.105586;</name><description>Operating System (OS) Detection (SSH Banner)</description></source><extra /></detail><detail><name>best_os_cpe</name><value>cpe:/o:canonical:ubuntu_linux:24.04</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.105586;</name><description>Operating System (OS) Detection (SSH Banner)</description></source><extra /></detail></host><host><ip>10.10.10.31</ip><asset asset_id="bcefc052-a888-460d-a77f-80e71979d9f7" /><asset_snapshot asset_key="10cd0230-49e0-4e5a-bf3f-b3d4e8e32070" /><start>2026-11-20T15:00:30Z</start><end>2026-11-20T15:23:08Z</end><port_count><page>2</page></port_count><result_count><page>5</page><critical><page>2</page></critical><hole deprecated="1"><page>0</page></hole><high><page>0</page></high><warning deprecated="1"><page>1</page></warning><medium><page>1</page></medium><info deprecated="1"><page>2</page></info><low><page>2</page></low><log><page>0</page></log><false_positive><page>0</page></false_positive></result_count><detail><name>best_os_txt</name><value>Ubuntu 24.04 LTS</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.50282;</name><description>Determine OS and list of installed packages via SSH login</description></source><extra /></detail><detail><name>Auth-SSH-Success</name><value>Protocol SSH, Port 22, User vu</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.90022</name><description /></source><extra /></detail><detail><name>hostname</name><value>db-01</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.103997</name><description>Host Details</description></source><extra /></detail><detail><name>best_os_cpe</name><value>cpe:/o:canonical:ubuntu_linux:24.04:-:lts</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.50282;</name><description>Determine OS and list of installed packages via SSH login</description></source><extra /></detail></host><host><ip>10.10.10.41</ip><asset asset_id="14b79af0-9f38-42cf-b8c2-0f055da37ff1" /><asset_snapshot asset_key="37f0ac42-330f-4914-a2c9-d3769c411f1c" /><start>2026-11-20T15:00:30Z</start><end>2026-11-20T15:22:57Z</end><port_count><page>1</page></port_count><result_count><page>3</page><critical><page>0</page></critical><hole deprecated="1"><page>0</page></hole><high><page>0</page></high><warning deprecated="1"><page>1</page></warning><medium><page>1</page></medium><info deprecated="1"><page>2</page></info><low><page>2</page></low><log><page>0</page></log><false_positive><page>0</page></false_positive></result_count><detail><name>hostname</name><value>jump-01</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.103997</name><description>Host Details</description></source><extra /></detail><detail><name>best_os_cpe</name><value>cpe:/o:canonical:ubuntu_linux:24.04:-:lts</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.50282;</name><description>Determine OS and list of installed packages via SSH login</description></source><extra /></detail><detail><name>Auth-SSH-Success</name><value>Protocol SSH, Port 22, User vu</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.90022</name><description /></source><extra /></detail><detail><name>best_os_txt</name><value>Ubuntu 24.04 LTS</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.50282;</name><description>Determine OS and list of installed packages via SSH login</description></source><extra /></detail></host><host><ip>10.10.10.51</ip><asset asset_id="166b90c6-4dae-4f55-98d4-5a0db7a253c8" /><asset_snapshot asset_key="d0136632-a5fd-4ecc-9532-d122fe855654" /><start>2026-11-20T15:00:30Z</start><end>2026-11-20T15:26:45Z</end><port_count><page>3</page></port_count><result_count><page>4</page><critical><page>0</page></critical><hole deprecated="1"><page>0</page></hole><high><page>0</page></high><warning deprecated="1"><page>2</page></warning><medium><page>2</page></medium><info deprecated="1"><page>2</page></info><low><page>2</page></low><log><page>0</page></log><false_positive><page>0</page></false_positive></result_count><detail><name>Auth-SMB-Success</name><value>Protocol SMB, Port 445, User vu</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.10394</name><description /></source><extra /></detail><detail><name>Auth-SSH-Success</name><value>Protocol SSH, Port 22, User vu</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.90022</name><description /></source><extra /></detail><detail><name>hostname</name><value>ws-01</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.103997</name><description>Host Details</description></source><extra /></detail><detail><name>best_os_cpe</name><value>cpe:/o:microsoft:windows</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.105586;</name><description>Operating System (OS) Detection (SSH Banner)</description></source><extra /></detail><detail><name>best_os_txt</name><value>Microsoft Windows</value><source><type>nvt</type><name>1.3.6.1.4.1.25623.1.0.105586;</name><description>Operating System (OS) Detection (SSH Banner)</description></source><extra /></detail></host><scan_end>2026-11-20T15:26:50Z</scan_end><errors><count>6</count><error><host>10.10.10.51<asset asset_id="166b90c6-4dae-4f55-98d4-5a0db7a253c8" /></host><port>general/tcp</port><description>Windows Remote Management Error: Failure while running test command for WinRM. Skipping tests requiring WinRM.
+</description><nvt oid="1.3.6.1.4.1.25623.1.0.136995"><type>nvt</type><name>Microsoft Windows Remote Management (WinRM) Detection and Login</name><cvss_base>0.0</cvss_base></nvt><scan_nvt_version>2026-10-16T05:49:01Z</scan_nvt_version><severity>-3</severity></error><error><host>10.10.10.51<asset asset_id="166b90c6-4dae-4f55-98d4-5a0db7a253c8" /></host><port>general/tcp</port><description>NVT timed out after 900 seconds.</description><nvt oid="1.3.6.1.4.1.25623.1.0.108013"><type>nvt</type><name>SSH Brute Force Logins With Default Credentials</name><cvss_base>0.0</cvss_base></nvt><scan_nvt_version>2025-04-01T05:39:41Z</scan_nvt_version><severity>-3</severity></error></errors><report_format /></report>

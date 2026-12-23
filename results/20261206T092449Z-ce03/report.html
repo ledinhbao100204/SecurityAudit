@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo đánh giá an toàn — 20261206T092449Z-ce03</title>
+<style>
+:root{
+  --ink:#16202c;--ink2:#46525f;--ink3:#7a8592;--line:#e3e7ec;--bg:#f6f7f9;--card:#fff;
+  --navy:#14263d;--accent:#2457a6;
+  --crit:#a61b1b;--crit-bg:#fdecec;--high:#c2410c;--high-bg:#fff1e7;
+  --med:#a16207;--med-bg:#fdf6e3;--low:#3f6212;--low-bg:#f1f7e8;
+  --pass:#1f7a4d;--pass-bg:#e8f5ee;--fail:#b42318;--fail-bg:#fdeceb;--err:#8a5a00;--err-bg:#fff4d6;--na:#6b7280;--na-bg:#f0f1f3;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header.top{background:var(--navy);color:#fff;padding:28px 0 24px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+header.top .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9fb3cc}
+header.top h1{margin:4px 0 10px;font-size:26px;font-weight:600;letter-spacing:-.01em}
+header.top .meta{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:#c8d4e3}
+header.top .meta b{color:#fff;font-weight:500}
+nav.toc{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav.toc .wrap{display:flex;gap:18px;overflow-x:auto;white-space:nowrap;font-size:13px;padding-top:10px;padding-bottom:10px}
+nav.toc a{color:var(--ink2)}
+main{padding:26px 0 60px}
+section{margin:0 0 34px}
+h2{font-size:19px;margin:0 0 4px;font-weight:600}
+h2 + .sub{color:var(--ink3);font-size:13px;margin:0 0 14px}
+h3{font-size:16px;margin:0 0 6px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.pad{padding:18px 20px}
+.kpis{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:14px}
+.kpi .label{font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em}
+.kpi .big{font-size:34px;font-weight:650;line-height:1.1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.kpi .note{font-size:12.5px;color:var(--ink2)}
+.bands{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.b-critical{background:var(--crit-bg);color:var(--crit)}.b-high{background:var(--high-bg);color:var(--high)}
+.b-medium{background:var(--med-bg);color:var(--med)}.b-low{background:var(--low-bg);color:var(--low)}
+.s-PASS{background:var(--pass-bg);color:var(--pass)}.s-FAIL{background:var(--fail-bg);color:var(--fail)}
+.s-ERROR{background:var(--err-bg);color:var(--err)}.s-NOT_APPLICABLE{background:var(--na-bg);color:var(--na)}
+.c-ok{background:var(--pass-bg);color:var(--pass)}.c-partial{background:var(--err-bg);color:var(--err)}
+.c-failed{background:var(--fail-bg);color:var(--fail)}.c-skipped{background:var(--na-bg);color:var(--na)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-weight:600;color:var(--ink2);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfc}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.mono{font-family:var(--mono);font-size:12.5px}
+.muted{color:var(--ink3)}
+.bar{height:7px;background:#edf0f3;border-radius:4px;overflow:hidden;min-width:90px;margin-top:5px}
+.bar i{display:block;height:100%;border-radius:4px}
+.heat td.cell{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.h-a{background:#e3f3ea;color:#17603c}.h-b{background:#f1f6df;color:#4b5f12}.h-c{background:#fdf1d8;color:#8a5a00}
+.h-d{background:#fde4dc;color:#a03311}.h-na{color:var(--ink3)}
+.phase{border-left:4px solid var(--line);padding:4px 0 4px 16px;margin-bottom:18px}
+.phase.p-critical{border-color:var(--crit)}.phase.p-high{border-color:var(--high)}.phase.p-medium{border-color:var(--med)}.phase.p-low{border-color:var(--low)}
+.phase h3 span{font-weight:400;color:var(--ink3);font-size:13px;margin-left:8px}
+.phase ol{margin:6px 0 0;padding-left:20px}.phase li{margin:4px 0}
+.hosttag{display:inline-block;font-family:var(--mono);font-size:11.5px;background:#eef2f7;color:#2b3a4d;border-radius:4px;padding:0 6px;margin:0 3px 2px 0}
+.hostsec{margin-top:22px}
+.hosthead{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:10px}
+.hosthead h3{font-size:18px;margin:0}
+.finding{margin:0 0 12px;overflow:hidden}
+.finding .fh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfcfd}
+.finding .fh .rid{font-family:var(--mono);font-size:12.5px;color:var(--ink2)}
+.finding .fh .t{font-weight:600}
+.finding .fh .score{margin-left:auto;font-size:12.5px;color:var(--ink2)}
+.finding .fb{display:grid;grid-template-columns:1fr 1fr;gap:16px 26px;padding:14px 18px}
+.finding .full{grid-column:1/-1}
+.k{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink3);font-weight:600;margin-bottom:3px}
+.actual{background:var(--fail-bg);color:#7a1a12;border-radius:6px;padding:8px 10px;font-size:13.5px}
+pre{margin:0;background:#0f1b2b;color:#e6edf6;padding:11px 13px;border-radius:7px;font:12.5px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word}
+.ev{font-size:12.5px}.ev td{padding:5px 8px}.ev td:first-child{font-family:var(--mono);color:var(--ink2);white-space:nowrap;width:1%}
+.ev td:last-child{font-family:var(--mono);white-space:pre-wrap;word-break:break-word}
+.caution{background:var(--err-bg);color:#6b4500;border-radius:6px;padding:8px 10px;font-size:13px}
+.refs a{margin-right:8px}
+details{margin-top:8px}details summary{cursor:pointer;color:var(--accent);font-size:13.5px}
+.method p{margin:0 0 8px}.method code{font-family:var(--mono);font-size:12.5px;background:#eef2f7;padding:1px 5px;border-radius:4px}
+footer{color:var(--ink3);font-size:12px;text-align:center;padding:20px 0 40px}
+@media (max-width:860px){.kpis{grid-template-columns:1fr 1fr}.finding .fb{grid-template-columns:1fr}}
+@media print{
+  body{background:#fff;font-size:12px}nav.toc{display:none}header.top{padding:14px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .card{break-inside:avoid}.finding{break-inside:avoid}section{break-inside:auto}
+  details{display:block}details>*{display:block}pre{background:#f3f5f7;color:#111;border:1px solid #ddd}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">Autonomous Security Audit · Tầng 1 — chu trình kiểm tra cơ bản</div>
+    <h1>Báo cáo đánh giá an toàn &amp; tuân thủ hệ thống</h1>
+    <div class="meta">
+      <span>Mã lần chạy: <b class="mono">20261206T092449Z-ce03</b></span>
+      <span>Thời gian: <b>06/12/2026 16:24 (giờ VN)</b></span>
+      <span>Bộ rule: <b>secaudit-linux-baseline v1.2.0</b> (47 rule)</span>
+      <span>Phạm vi: <b>1/1 máy</b></span>
+    </div>
+  </div>
+</header>
+<nav class="toc"><div class="wrap">
+  <a href="#tongquan">Tổng quan</a><a href="#may">Theo máy</a><a href="#matran">Ma trận nhóm kiểm tra</a>
+  <a href="#uutien">Rủi ro ưu tiên</a><a href="#lotrinh">Lộ trình xử lý</a><a href="#chitiet">Chi tiết phát hiện</a>
+<a href="#nguonkhac">Nguồn bổ sung</a>  <a href="#phuluc">Phụ lục</a>
+</div></nav>
+
+<main class="wrap">
+<section id="tongquan">
+  <h2>Tổng quan</h2>
+  <p class="sub">Điểm tuân thủ có trọng số theo mức nghiêm trọng của rule; điểm toàn hệ thống lấy trung bình theo mức quan trọng của từng máy.</p>
+  <div class="kpis">
+    <div class="card pad kpi">
+      <div class="label">Điểm tuân thủ toàn hệ thống</div>
+      <div class="big">65.6<span style="font-size:18px;color:var(--ink3)">/100</span></div>
+      <div class="bar"><i style="width:65.6%;background:#c58a06"></i></div>
+    </div>
+    <div class="card pad kpi">
+      <div class="label">Phát hiện cần xử lý</div>
+      <div class="big">13</div>
+      <div class="bands">
+<span class="badge b-critical">0 nghiêm trọng</span><span class="badge b-high">5 cao</span><span class="badge b-medium">7 trung bình</span><span class="badge b-low">1 thấp</span>      </div>
+    </div>
+    <div class="card pad kpi">
+      <div class="label">Rủi ro cao nhất</div>
+      <div class="big">12<span style="font-size:18px;color:var(--ink3)">/25</span></div>
+      <div class="note"><span class="mono">FS-003</span> trên <b>golden-01</b></div>
+    </div>
+    <div class="card pad kpi">
+      <div class="label">Máy được đánh giá</div>
+      <div class="big">1<span style="font-size:18px;color:var(--ink3)">/1</span></div>
+      <div class="note">Thu thập đầy đủ trên mọi máy</div>
+    </div>
+  </div>
+</section>
+
+<section id="may">
+  <h2>Kết quả theo máy</h2>
+  <p class="sub">Sắp xếp từ máy có điểm tuân thủ thấp nhất. Độ phủ = tỷ lệ rule áp dụng được đánh giá thành công.</p>
+  <div class="card" style="overflow-x:auto">
+  <table>
+    <thead><tr><th>Máy</th><th>Vai trò / ngữ cảnh</th><th>Điểm tuân thủ</th><th class="num">Độ phủ</th><th>Phát hiện theo mức rủi ro</th><th class="num">Rủi ro cao nhất</th><th>Thu thập</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b class="mono">golden-01</b><div class="muted" style="font-size:12px">Ubuntu Server 24.04 LTS</div></td>
+        <td>web_server<div class="muted" style="font-size:12px">Public (giả lập) · quan trọng: trung bình</div></td>
+        <td style="min-width:150px"><b>65.6</b> <span class="muted">(19 đạt / 13 không đạt)</span>
+          <div class="bar"><i style="width:65.6%;background:#c58a06"></i></div></td>
+        <td class="num">100%</td>
+        <td><span class="badge b-high">5 cao</span> <span class="badge b-medium">7 trung bình</span> <span class="badge b-low">1 thấp</span> </td>
+        <td class="num">12</td>
+        <td><span class="badge c-ok">Đầy đủ</span></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="matran">
+  <h2>Ma trận nhóm kiểm tra × máy</h2>
+  <p class="sub">Tỷ lệ rule đạt trong từng nhóm theo đề cương (bảy nhóm kiểm tra). Ô trống: nhóm không có rule áp dụng cho máy đó.</p>
+  <div class="card" style="overflow-x:auto">
+  <table class="heat">
+    <thead><tr><th>Nhóm kiểm tra</th><th style="text-align:center" class="mono">golden-01</th></tr></thead>
+    <tbody>
+      <tr><td>Cấu hình hệ điều hành</td>
+        <td class="cell h-d">44%</td>
+</tr>
+      <tr><td>Tài khoản &amp; đặc quyền</td>
+        <td class="cell h-b">80%</td>
+</tr>
+      <tr><td>Chính sách mật khẩu</td>
+        <td class="cell h-d">33%</td>
+</tr>
+      <tr><td>Dịch vụ đang chạy</td>
+        <td class="cell h-c">60%</td>
+</tr>
+      <tr><td>Firewall</td>
+        <td class="cell h-a">100%</td>
+</tr>
+      <tr><td>Cổng mở</td>
+        <td class="cell h-c">50%</td>
+</tr>
+      <tr><td>Phiên bản phần mềm</td>
+        <td class="cell h-a">100%</td>
+</tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="uutien">
+  <h2>10 rủi ro cần ưu tiên</h2>
+  <p class="sub">Điểm rủi ro = Khả năng xảy ra × Mức ảnh hưởng (thang 5×5), đã xét mức phơi nhiễm và mức quan trọng của từng máy.</p>
+  <div class="card" style="overflow-x:auto">
+  <table>
+    <thead><tr><th>#</th><th>Phát hiện</th><th>Máy</th><th>Mức rủi ro</th><th class="num">L × I</th><th>MITRE ATT&amp;CK</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="muted">1</td>
+        <td><a href="#f-golden-01-FS-003"><span class="mono">FS-003</span></a> Không có file SUID/SGID bất thường</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-high">Cao</span></td>
+        <td class="num">4 × 3 = <b>12</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1548/001/" target="_blank" rel="noopener">T1548.001</a></td>
+      </tr>
+      <tr>
+        <td class="muted">2</td>
+        <td><a href="#f-golden-01-FS-004"><span class="mono">FS-004</span></a> Khoá riêng và tệp chứa bí mật không cho mọi người đọc</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-high">Cao</span></td>
+        <td class="num">4 × 3 = <b>12</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1552/001/" target="_blank" rel="noopener">T1552.001</a><a class="mono" href="https://attack.mitre.org/techniques/T1552/004/" target="_blank" rel="noopener">T1552.004</a></td>
+      </tr>
+      <tr>
+        <td class="muted">3</td>
+        <td><a href="#f-golden-01-PRIV-002"><span class="mono">PRIV-002</span></a> Tác vụ cron chạy bằng root không gọi tệp mà người khác sửa được</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-high">Cao</span></td>
+        <td class="num">4 × 3 = <b>12</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1053/003/" target="_blank" rel="noopener">T1053.003</a></td>
+      </tr>
+      <tr>
+        <td class="muted">4</td>
+        <td><a href="#f-golden-01-NET-003"><span class="mono">NET-003</span></a> Chỉ dịch vụ đã khai báo được lắng nghe trên interface mạng</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-high">Cao</span></td>
+        <td class="num">4 × 3 = <b>12</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1571/" target="_blank" rel="noopener">T1571</a><a class="mono" href="https://attack.mitre.org/techniques/T1046/" target="_blank" rel="noopener">T1046</a></td>
+      </tr>
+      <tr>
+        <td class="muted">5</td>
+        <td><a href="#f-golden-01-SSH-002"><span class="mono">SSH-002</span></a> SSH chỉ cho phép xác thực bằng khoá (tắt mật khẩu)</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-high">Cao</span></td>
+        <td class="num">4 × 3 = <b>12</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1110/001/" target="_blank" rel="noopener">T1110.001</a><a class="mono" href="https://attack.mitre.org/techniques/T1110/003/" target="_blank" rel="noopener">T1110.003</a><a class="mono" href="https://attack.mitre.org/techniques/T1021/004/" target="_blank" rel="noopener">T1021.004</a></td>
+      </tr>
+      <tr>
+        <td class="muted">6</td>
+        <td><a href="#f-golden-01-FS-001"><span class="mono">FS-001</span></a> Quyền truy cập /etc/shadow và /etc/gshadow chặt chẽ</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-medium">Trung bình</span></td>
+        <td class="num">3 × 3 = <b>9</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1003/008/" target="_blank" rel="noopener">T1003.008</a></td>
+      </tr>
+      <tr>
+        <td class="muted">7</td>
+        <td><a href="#f-golden-01-LOG-001"><span class="mono">LOG-001</span></a> Dịch vụ auditd đang chạy</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-medium">Trung bình</span></td>
+        <td class="num">3 × 3 = <b>9</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1685/004/" target="_blank" rel="noopener">T1685.004</a><a class="mono" href="https://attack.mitre.org/techniques/T1070/" target="_blank" rel="noopener">T1070</a></td>
+      </tr>
+      <tr>
+        <td class="muted">8</td>
+        <td><a href="#f-golden-01-OS-002"><span class="mono">OS-002</span></a> Bật ngẫu nhiên hoá không gian địa chỉ (ASLR)</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-medium">Trung bình</span></td>
+        <td class="num">3 × 3 = <b>9</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1068/" target="_blank" rel="noopener">T1068</a></td>
+      </tr>
+      <tr>
+        <td class="muted">9</td>
+        <td><a href="#f-golden-01-PWD-001"><span class="mono">PWD-001</span></a> Chính sách độ phức tạp mật khẩu yêu cầu tối thiểu 14 ký tự</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-medium">Trung bình</span></td>
+        <td class="num">4 × 2 = <b>8</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1110/001/" target="_blank" rel="noopener">T1110.001</a><a class="mono" href="https://attack.mitre.org/techniques/T1110/003/" target="_blank" rel="noopener">T1110.003</a></td>
+      </tr>
+      <tr>
+        <td class="muted">10</td>
+        <td><a href="#f-golden-01-WEB-002"><span class="mono">WEB-002</span></a> Nginx không bật liệt kê thư mục (autoindex)</td>
+        <td class="mono">golden-01</td>
+        <td><span class="badge b-medium">Trung bình</span></td>
+        <td class="num">4 × 2 = <b>8</b></td>
+        <td class="refs"><a class="mono" href="https://attack.mitre.org/techniques/T1083/" target="_blank" rel="noopener">T1083</a></td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section id="lotrinh">
+  <h2>Lộ trình xử lý ưu tiên</h2>
+  <p class="sub">Các phát hiện cùng rule được gom lại để một thay đổi cấu hình áp dụng cho nhiều máy cùng lúc.</p>
+  <div class="card pad">
+    <div class="phase p-high">
+      <h3>Giai đoạn 2 — Ưu tiên cao<span>Xử lý trong 7 ngày</span></h3>
+      <ol>
+        <li><span class="mono">FS-003</span> — Gỡ bit SUID/SGID khỏi chương trình không cần nó; nếu cần thật thì bổ sung vào danh sách ngoại lệ có lý do.
+          <div><a class="hosttag" href="#f-golden-01-FS-003">golden-01</a></div></li>
+        <li><span class="mono">FS-004</span> — Chỉ chủ sở hữu (và nhóm dịch vụ cần thiết) được đọc; xoay vòng khoá/mật khẩu đã lộ.
+          <div><a class="hosttag" href="#f-golden-01-FS-004">golden-01</a></div></li>
+        <li><span class="mono">NET-003</span> — Tắt dịch vụ không cần thiết hoặc chỉ cho lắng nghe trên 127.0.0.1; nếu hợp lệ thì khai báo trong inventory và network_policy.
+          <div><a class="hosttag" href="#f-golden-01-NET-003">golden-01</a></div></li>
+        <li><span class="mono">PRIV-002</span> — Chuyển script về root:root quyền 755 (thư mục cũng vậy), hoặc chạy tác vụ bằng đúng tài khoản dịch vụ thay vì root.
+          <div><a class="hosttag" href="#f-golden-01-PRIV-002">golden-01</a></div></li>
+        <li><span class="mono">SSH-002</span> — Tắt cả PasswordAuthentication và KbdInteractiveAuthentication.
+          <div><a class="hosttag" href="#f-golden-01-SSH-002">golden-01</a></div></li>
+      </ol>
+    </div>
+    <div class="phase p-medium">
+      <h3>Giai đoạn 3 — Trung bình<span>Xử lý trong 30 ngày</span></h3>
+      <ol>
+        <li><span class="mono">FS-001</span> — Đặt lại chủ sở hữu root:shadow và quyền 640.
+          <div><a class="hosttag" href="#f-golden-01-FS-001">golden-01</a></div></li>
+        <li><span class="mono">LOG-001</span> — Cài và bật auditd.
+          <div><a class="hosttag" href="#f-golden-01-LOG-001">golden-01</a></div></li>
+        <li><span class="mono">OS-002</span> — Đặt kernel.randomize_va_space = 2.
+          <div><a class="hosttag" href="#f-golden-01-OS-002">golden-01</a></div></li>
+        <li><span class="mono">PWD-001</span> — Cài libpam-pwquality (tự gắn vào PAM) và đặt minlen = 14.
+          <div><a class="hosttag" href="#f-golden-01-PWD-001">golden-01</a></div></li>
+        <li><span class="mono">WEB-002</span> — Tắt autoindex (mặc định off) ở khối location tương ứng.
+          <div><a class="hosttag" href="#f-golden-01-WEB-002">golden-01</a></div></li>
+        <li><span class="mono">PWD-002</span> — Đặt PASS_MAX_DAYS 365 cho tài khoản mới và áp dụng cho tài khoản hiện có.
+          <div><a class="hosttag" href="#f-golden-01-PWD-002">golden-01</a></div></li>
+        <li><span class="mono">SSH-004</span> — Đặt MaxAuthTries 4.
+          <div><a class="hosttag" href="#f-golden-01-SSH-004">golden-01</a></div></li>
+      </ol>
+    </div>
+    <div class="phase p-low">
+      <h3>Giai đoạn 4 — Thấp<span>Đưa vào đợt bảo trì định kỳ (≤ 90 ngày)</span></h3>
+      <ol>
+        <li><span class="mono">WEB-001</span> — Đặt server_tokens off trong khối http.
+          <div><a class="hosttag" href="#f-golden-01-WEB-001">golden-01</a></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section id="chitiet">
+  <h2>Chi tiết phát hiện</h2>
+  <p class="sub">Mỗi phát hiện gồm giá trị thực tế so với yêu cầu, bằng chứng thu thập được, lý do nguy hiểm và lệnh khắc phục cụ thể.</p>
+  <div class="hostsec">
+    <div class="hosthead">
+      <h3 class="mono">golden-01</h3>
+      <span class="muted">web_server · Public (giả lập) · quan trọng: trung bình</span>
+<span class="muted">— Máy đối chứng đã hardening, dùng đo tỷ lệ cảnh báo sai</span>    </div>
+    <div class="card finding" id="f-golden-01-FS-003">
+      <div class="fh">
+        <span class="badge b-high">Cao</span>
+        <span class="rid">FS-003</span><span class="t">Không có file SUID/SGID bất thường</span>
+        <span class="score">Rủi ro 4 × 3 = <b>12</b>/25 · mức nghiêm trọng của lỗi: cao · Hệ thống file</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Có file mang bit SUID/SGID ngoài danh sách mặc định của Ubuntu, hoặc là chương trình leo thang được (GTFOBins).</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">files.suid_unexpected = [&#39;/usr/bin/find 4755 root:root (SUID, GTFOBins: leo thang được)&#39;] (yêu cầu: rỗng)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Bit SUID cho chương trình chạy với quyền chủ sở hữu (thường là root). Với các chương trình như find, vim, python, bash…, người dùng thường chỉ cần một lệnh là có shell root.
+</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>files.suid_unexpected</td><td>/usr/bin/find 4755 root:root (SUID, GTFOBins: leo thang được)</td></tr><tr><td>files.suid_all_count</td><td>21</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Gỡ bit SUID/SGID khỏi chương trình không cần nó; nếu cần thật thì bổ sung vào danh sách ngoại lệ có lý do.
+<pre>sudo chmod u-s,g-s &lt;file&gt;</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">sudo find / -xdev -type f -perm /6000 -printf &#39;%m %u %p\n&#39;</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Audit SUID/SGID executables (CIS 7.1.x, mục thủ công)</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1548/001/" target="_blank" rel="noopener">T1548.001</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-FS-004">
+      <div class="fh">
+        <span class="badge b-high">Cao</span>
+        <span class="rid">FS-004</span><span class="t">Khoá riêng và tệp chứa bí mật không cho mọi người đọc</span>
+        <span class="score">Rủi ro 4 × 3 = <b>12</b>/25 · mức nghiêm trọng của lỗi: cao · Hệ thống file</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Có khoá riêng (SSH/TLS) hoặc tệp bí mật (.env, .pgpass, credentials…) mà mọi tài khoản trên máy đều đọc được.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">files.secrets_world_readable = [&#39;/opt/portal/.env 644 root:root (tên tệp bí mật)&#39;, &#39;/opt/portal/deploy_ed25519 644 root:root (chứa khoá riêng, tên tệp bí mật)&#39;] (yêu cầu: rỗng)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Bất kỳ tài khoản dịch vụ nào bị chiếm (vd www-data qua lỗ hổng web) cũng đọc được khoá và mật khẩu, từ đó đăng nhập sang máy khác hoặc vào cơ sở dữ liệu.
+</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>files.secrets_world_readable</td><td>/opt/portal/.env 644 root:root (tên tệp bí mật)
+/opt/portal/deploy_ed25519 644 root:root (chứa khoá riêng, tên tệp bí mật)</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Chỉ chủ sở hữu (và nhóm dịch vụ cần thiết) được đọc; xoay vòng khoá/mật khẩu đã lộ.
+<pre>sudo chmod 600 &lt;file&gt;          # hoặc 640 với nhóm dịch vụ
+sudo chown &lt;chủ_sở_hữu&gt;: &lt;file&gt;</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">sudo find /opt /srv /var/www /home /etc -xdev -type f -perm -0004 -name &#39;*.env&#39; -o -name &#39;*_ed25519&#39;</span></div><div><div class="k">Lưu ý</div><div class="caution">Khoá/mật khẩu đã từng đọc được bởi mọi người cần được thay mới, không chỉ sửa quyền.</div></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1552/001/" target="_blank" rel="noopener">T1552.001</a><a class="mono" href="https://attack.mitre.org/techniques/T1552/004/" target="_blank" rel="noopener">T1552.004</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-PRIV-002">
+      <div class="fh">
+        <span class="badge b-high">Cao</span>
+        <span class="rid">PRIV-002</span><span class="t">Tác vụ cron chạy bằng root không gọi tệp mà người khác sửa được</span>
+        <span class="score">Rủi ro 4 × 3 = <b>12</b>/25 · mức nghiêm trọng của lỗi: cao · Đặc quyền</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Một tác vụ cron chạy với quyền root gọi tệp (hoặc nằm trong thư mục) mà tài khoản không phải root ghi được.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">cron.root_writable_targets = [&#39;/usr/local/bin/asset-cache.sh (chạy bằng root từ /etc/cron.d/asset-cache; người khác ghi được: tệp 775 www-data:www-data)&#39;] (yêu cầu: rỗng)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Ai sửa được script thì chạy được lệnh bất kỳ với quyền root ở lần cron chạy kế tiếp: đây là đường leo thang đặc quyền phổ biến từ tài khoản dịch vụ (vd www-data) lên root.
+</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>cron.root_writable_targets</td><td>/usr/local/bin/asset-cache.sh (chạy bằng root từ /etc/cron.d/asset-cache; người khác ghi được: tệp 775 www-data:www-data)</td></tr><tr><td>cron.root_targets_count</td><td>15</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Chuyển script về root:root quyền 755 (thư mục cũng vậy), hoặc chạy tác vụ bằng đúng tài khoản dịch vụ thay vì root.
+<pre>sudo chown root:root &lt;script&gt; &amp;&amp; sudo chmod 755 &lt;script&gt;</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">sudo stat -c &#39;%a %U:%G %n&#39; &lt;script&gt;</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1053/003/" target="_blank" rel="noopener">T1053.003</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-NET-003">
+      <div class="fh">
+        <span class="badge b-high">Cao</span>
+        <span class="rid">NET-003</span><span class="t">Chỉ dịch vụ đã khai báo được lắng nghe trên interface mạng</span>
+        <span class="score">Rủi ro 4 × 3 = <b>12</b>/25 · mức nghiêm trọng của lỗi: trung bình · Phơi nhiễm mạng</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Trên máy có tiến trình lắng nghe cổng TCP trên interface mạng (không phải loopback) mà cổng đó không có trong danh sách dịch vụ khai báo của tài sản. Khác NET-002 (quét từ ngoài, chỉ các cổng cấu hình sẵn), luật này đọc trực tiếp ss trên máy nên thấy được mọi cổng.
+</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">network.undeclared_listening = [&#39;0.0.0.0:8088 (python3)&#39;] (yêu cầu: rỗng)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Dịch vụ lạ là dấu hiệu phần mềm thừa, dịch vụ thử nghiệm bị bỏ quên hoặc cửa hậu; nó nằm ngoài chính sách mạng và ngoài giám sát.</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>network.undeclared_listening</td><td>0.0.0.0:8088 (python3)</td></tr><tr><td>exposure.declared_tcp_ports</td><td>22
+80
+443</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Tắt dịch vụ không cần thiết hoặc chỉ cho lắng nghe trên 127.0.0.1; nếu hợp lệ thì khai báo trong inventory và network_policy.
+<pre>sudo ss -tlnp
+sudo systemctl disable --now &lt;dịch_vụ&gt;</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">sudo ss -tlnp</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1571/" target="_blank" rel="noopener">T1571</a><a class="mono" href="https://attack.mitre.org/techniques/T1046/" target="_blank" rel="noopener">T1046</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-SSH-002">
+      <div class="fh">
+        <span class="badge b-high">Cao</span>
+        <span class="rid">SSH-002</span><span class="t">SSH chỉ cho phép xác thực bằng khoá (tắt mật khẩu)</span>
+        <span class="score">Rủi ro 4 × 3 = <b>12</b>/25 · mức nghiêm trọng của lỗi: trung bình · Truy cập từ xa (SSH)</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>SSH còn chấp nhận đăng nhập bằng mật khẩu (PasswordAuthentication hoặc KbdInteractiveAuthentication).</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">sshd.passwordauthentication = &#39;yes&#39; (yêu cầu: = &#39;no&#39;); sshd.kbdinteractiveauthentication = &#39;yes&#39; (yêu cầu: = &#39;no&#39;)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Xác thực bằng mật khẩu qua mạng mở đường cho dò mật khẩu (brute force) và password spraying. SSH key không thể đoán và không bị lộ qua phishing thông thường.
+</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>sshd.passwordauthentication</td><td>yes</td></tr><tr><td>sshd.kbdinteractiveauthentication</td><td>yes</td></tr><tr><td>sshd.usepam</td><td>yes</td></tr><tr><td>sshd.source</td><td>sshd -T (cấu hình hiệu lực)</td></tr><tr><td>policy_reach</td><td>reach: internal
+label: chỉ máy nội bộ tới được
+from: [&#39;auditor-01&#39;, &#39;jump-01&#39;, &#39;tools-01&#39;]
+flows: [&#39;F3&#39;, &#39;F4&#39;, &#39;F8&#39;]
+ports: [22]</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Tắt cả PasswordAuthentication và KbdInteractiveAuthentication.
+<pre>printf &#39;PasswordAuthentication no\nKbdInteractiveAuthentication no\n&#39; | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+sudo sshd -t &amp;&amp; sudo systemctl reload ssh</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">sudo sshd -T | grep -Ei &#39;^(passwordauthentication|kbdinteractiveauthentication)&#39;</span></div><div><div class="k">Lưu ý</div><div class="caution">File 50-cloud-init.conf trên ảnh cloud thường bật PasswordAuthentication yes; file 00-hardening.conf được đọc trước nên sẽ thắng. Đảm bảo mọi quản trị viên đã có SSH key.
+</div></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure sshd PasswordAuthentication is disabled</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1110/001/" target="_blank" rel="noopener">T1110.001</a><a class="mono" href="https://attack.mitre.org/techniques/T1110/003/" target="_blank" rel="noopener">T1110.003</a><a class="mono" href="https://attack.mitre.org/techniques/T1021/004/" target="_blank" rel="noopener">T1021.004</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-FS-001">
+      <div class="fh">
+        <span class="badge b-medium">Trung bình</span>
+        <span class="rid">FS-001</span><span class="t">Quyền truy cập /etc/shadow và /etc/gshadow chặt chẽ</span>
+        <span class="score">Rủi ro 3 × 3 = <b>9</b>/25 · mức nghiêm trọng của lỗi: cao · Hệ thống file</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>File chứa hash mật khẩu có quyền rộng hơn 640 hoặc sai chủ sở hữu.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">files.shadow_perms_bad = [&#39;/etc/shadow 644 root:shadow&#39;] (yêu cầu: rỗng)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Người dùng thường đọc được hash mật khẩu sẽ bẻ khoá offline mà không để lại dấu vết.</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>files.shadow_perms_bad</td><td>/etc/shadow 644 root:shadow</td></tr><tr><td>files.perms</td><td>/etc/passwd: 644 root:root
+/etc/shadow: 644 root:shadow
+/etc/group: 644 root:root
+/etc/gshadow: 640 root:shadow</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Đặt lại chủ sở hữu root:shadow và quyền 640.
+<pre>sudo chown root:shadow /etc/shadow /etc/gshadow
+sudo chmod 640 /etc/shadow /etc/gshadow</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">stat -c &#39;%n %a %U:%G&#39; /etc/shadow /etc/gshadow</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure permissions on /etc/shadow are configured</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1003/008/" target="_blank" rel="noopener">T1003.008</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-LOG-001">
+      <div class="fh">
+        <span class="badge b-medium">Trung bình</span>
+        <span class="rid">LOG-001</span><span class="t">Dịch vụ auditd đang chạy</span>
+        <span class="score">Rủi ro 3 × 3 = <b>9</b>/25 · mức nghiêm trọng của lỗi: trung bình · Ghi log &amp; giám sát</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>auditd không được cài hoặc không chạy.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">logging.auditd_active = False (yêu cầu: đúng)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Không có auditd thì không ghi lại được sự kiện nhạy cảm (sudo, sửa file hệ thống, đổi tài khoản). Điều tra sự cố gần như không thể và kẻ tấn công hoạt động không bị phát hiện.
+</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>logging.auditd_active</td><td>không</td></tr><tr><td>logging.auditd_installed</td><td>có</td></tr><tr><td>logging.auditd_state</td><td>inactive</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Cài và bật auditd.
+<pre>sudo apt-get install -y auditd audispd-plugins
+sudo systemctl enable --now auditd</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">systemctl is-active auditd</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure auditd service is enabled and active</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1685/004/" target="_blank" rel="noopener">T1685.004</a><a class="mono" href="https://attack.mitre.org/techniques/T1070/" target="_blank" rel="noopener">T1070</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-OS-002">
+      <div class="fh">
+        <span class="badge b-medium">Trung bình</span>
+        <span class="rid">OS-002</span><span class="t">Bật ngẫu nhiên hoá không gian địa chỉ (ASLR)</span>
+        <span class="score">Rủi ro 3 × 3 = <b>9</b>/25 · mức nghiêm trọng của lỗi: trung bình · Hệ điều hành</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>kernel.randomize_va_space khác 2.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">sysctl.kernel.randomize_va_space = 0 (yêu cầu: = 2)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>ASLR làm khai thác lỗi bộ nhớ khó hơn đáng kể vì kẻ tấn công không đoán được địa chỉ.</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>sysctl.kernel.randomize_va_space</td><td>0</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Đặt kernel.randomize_va_space = 2.
+<pre>echo &#39;kernel.randomize_va_space = 2&#39; | sudo tee /etc/sysctl.d/60-secaudit-aslr.conf
+sudo sysctl --system</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">sysctl kernel.randomize_va_space</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure address space layout randomization is enabled</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1068/" target="_blank" rel="noopener">T1068</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-PWD-001">
+      <div class="fh">
+        <span class="badge b-medium">Trung bình</span>
+        <span class="rid">PWD-001</span><span class="t">Chính sách độ phức tạp mật khẩu yêu cầu tối thiểu 14 ký tự</span>
+        <span class="score">Rủi ro 4 × 2 = <b>8</b>/25 · mức nghiêm trọng của lỗi: trung bình · Chính sách mật khẩu</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Mô-đun pam_pwquality chưa bật hoặc độ dài mật khẩu tối thiểu nhỏ hơn 14.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">password.minlen = 6 (yêu cầu: ≥ 14)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Độ dài là yếu tố quyết định sức chống dò và bẻ khoá mật khẩu; 14 ký tự là mức CIS khuyến nghị.</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>password.pwquality_enabled</td><td>có</td></tr><tr><td>password.minlen</td><td>6</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Cài libpam-pwquality (tự gắn vào PAM) và đặt minlen = 14.
+<pre>sudo apt-get install -y libpam-pwquality
+echo &#39;minlen = 14&#39; | sudo tee /etc/security/pwquality.conf.d/50-secaudit.conf</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">grep pam_pwquality /etc/pam.d/common-password &amp;&amp; grep -r minlen /etc/security/pwquality.conf*</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure password length is configured</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1110/001/" target="_blank" rel="noopener">T1110.001</a><a class="mono" href="https://attack.mitre.org/techniques/T1110/003/" target="_blank" rel="noopener">T1110.003</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-WEB-002">
+      <div class="fh">
+        <span class="badge b-medium">Trung bình</span>
+        <span class="rid">WEB-002</span><span class="t">Nginx không bật liệt kê thư mục (autoindex)</span>
+        <span class="score">Rủi ro 4 × 2 = <b>8</b>/25 · mức nghiêm trọng của lỗi: trung bình · Web server</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Nginx có chỉ thị autoindex on, cho phép người truy cập xem danh sách tệp trong thư mục.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">nginx.autoindex_on = [&#39;autoindex on&#39;] (yêu cầu: rỗng)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Liệt kê thư mục làm lộ tệp sao lưu, tệp cấu hình hoặc dữ liệu xuất mà quản trị viên không định công bố.</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>nginx.autoindex_on</td><td>autoindex on</td></tr><tr><td>policy_reach</td><td>reach: internet
+label: lộ ra Internet
+from: [&#39;auditor-01&#39;, &#39;internet&#39;, &#39;tools-01&#39;]
+flows: [&#39;F1&#39;, &#39;F4&#39;, &#39;F8&#39;]
+ports: [80, 443]</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Tắt autoindex (mặc định off) ở khối location tương ứng.
+<pre>sudo grep -rn autoindex /etc/nginx/
+sudo sed -i &#39;s/autoindex on;/autoindex off;/&#39; &lt;file&gt;
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">sudo nginx -T 2&gt;/dev/null | grep -n autoindex</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure directory listing is disabled (CIS NGINX Benchmark)</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1083/" target="_blank" rel="noopener">T1083</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-PWD-002">
+      <div class="fh">
+        <span class="badge b-medium">Trung bình</span>
+        <span class="rid">PWD-002</span><span class="t">Mật khẩu có thời hạn tối đa 365 ngày</span>
+        <span class="score">Rủi ro 3 × 2 = <b>6</b>/25 · mức nghiêm trọng của lỗi: thấp · Chính sách mật khẩu</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Mật khẩu không bao giờ hết hạn (PASS_MAX_DAYS mặc định 99999) hoặc tài khoản hiện có vượt 365 ngày.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">password.login_defs_max_days = 99999 (yêu cầu: ≤ 365)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>CIS yêu cầu giới hạn tuổi mật khẩu để hạn chế thời gian sử dụng mật khẩu đã lộ. Lưu ý: NIST SP 800-63B không khuyến khích ép đổi định kỳ nếu không có dấu hiệu lộ; tổ chức có thể ghi nhận ngoại lệ nếu đã áp dụng MFA hoặc chỉ dùng SSH key.
+</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>password.login_defs_max_days</td><td>99999</td></tr><tr><td>password.users_max_days_over_365</td><td>(trống)</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Đặt PASS_MAX_DAYS 365 cho tài khoản mới và áp dụng cho tài khoản hiện có.
+<pre>sudo sed -i &#39;s/^PASS_MAX_DAYS.*/PASS_MAX_DAYS\t365/&#39; /etc/login.defs
+sudo chage -M 365 &lt;user&gt;</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">grep ^PASS_MAX_DAYS /etc/login.defs &amp;&amp; sudo chage -l &lt;user&gt;</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure password expiration is configured</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1078/" target="_blank" rel="noopener">T1078</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-SSH-004">
+      <div class="fh">
+        <span class="badge b-medium">Trung bình</span>
+        <span class="rid">SSH-004</span><span class="t">SSH giới hạn số lần thử xác thực (MaxAuthTries ≤ 4)</span>
+        <span class="score">Rủi ro 3 × 2 = <b>6</b>/25 · mức nghiêm trọng của lỗi: thấp · Truy cập từ xa (SSH)</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Số lần thử xác thực cho mỗi kết nối SSH vượt quá 4.</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">sshd.maxauthtries = 10 (yêu cầu: ≤ 4)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Giới hạn thấp làm chậm dò mật khẩu và khiến các lần thử sai xuất hiện rõ hơn trong log.</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>sshd.maxauthtries</td><td>10</td></tr><tr><td>policy_reach</td><td>reach: internal
+label: chỉ máy nội bộ tới được
+from: [&#39;auditor-01&#39;, &#39;jump-01&#39;, &#39;tools-01&#39;]
+flows: [&#39;F3&#39;, &#39;F4&#39;, &#39;F8&#39;]
+ports: [22]</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Đặt MaxAuthTries 4.
+<pre>echo &#39;MaxAuthTries 4&#39; | sudo tee -a /etc/ssh/sshd_config.d/00-hardening.conf
+sudo sshd -t &amp;&amp; sudo systemctl reload ssh</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">sudo sshd -T | grep -i &#39;^maxauthtries&#39;</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure sshd MaxAuthTries is configured</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1110/001/" target="_blank" rel="noopener">T1110.001</a>        </div>
+      </div>
+    </div>
+    <div class="card finding" id="f-golden-01-WEB-001">
+      <div class="fh">
+        <span class="badge b-low">Thấp</span>
+        <span class="rid">WEB-001</span><span class="t">Nginx không tiết lộ phiên bản</span>
+        <span class="score">Rủi ro 3 × 1 = <b>3</b>/25 · mức nghiêm trọng của lỗi: thấp · Web server</span>
+      </div>
+      <div class="fb">
+        <div class="full"><div class="k">Phát hiện</div>Nginx gửi số phiên bản trong header Server và trang lỗi (server_tokens on).</div>
+        <div class="full"><div class="k">Thực tế so với yêu cầu</div><div class="actual mono">nginx.server_tokens_off = False (yêu cầu: đúng)</div></div>
+        <div><div class="k">Vì sao nguy hiểm</div>Lộ phiên bản giúp kẻ tấn công tra ngay lỗ hổng tương ứng, rút ngắn giai đoạn trinh sát.</div>
+        <div><div class="k">Bằng chứng</div>
+          <table class="ev"><tr><td>nginx.server_tokens_off</td><td>không</td></tr><tr><td>nginx.server_tokens</td><td>on</td></tr><tr><td>nginx.version</td><td>nginx/1.24.0 (Ubuntu)</td></tr><tr><td>policy_reach</td><td>reach: internet
+label: lộ ra Internet
+from: [&#39;auditor-01&#39;, &#39;internet&#39;, &#39;tools-01&#39;]
+flows: [&#39;F1&#39;, &#39;F4&#39;, &#39;F8&#39;]
+ports: [80, 443]</td></tr></table>
+        </div>
+        <div class="full"><div class="k">Khắc phục</div>Đặt server_tokens off trong khối http.
+<pre>sudo sed -i &#39;s/^\s*#\?\s*server_tokens.*/\tserver_tokens off;/&#39; /etc/nginx/nginx.conf
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</pre>        </div>
+<div><div class="k">Kiểm chứng sau khi sửa</div><span class="mono">curl -sI http://localhost | grep -i &#39;^server:&#39;</span></div>        <div class="full refs"><div class="k">Tham chiếu</div>
+<span>CIS: Ensure server_tokens directive is set to off (CIS NGINX Benchmark)</span><br>MITRE ATT&amp;CK: <a class="mono" href="https://attack.mitre.org/techniques/T1592/002/" target="_blank" rel="noopener">T1592.002</a>        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="nguonkhac">
+  <h2>Nguồn kiểm tra bổ sung</h2>
+  <p class="sub">Kết quả từ các công cụ độc lập, thu thập cùng lần chạy. Tầng 1 chỉ trình bày nguyên trạng, không dùng để chấm điểm; việc đối chiếu với các phát hiện ở trên do AI agent thực hiện.</p>
+  <div class="card pad" style="margin-bottom:12px">
+    <h3><span class="mono">golden-01</span> · Lynis 3.0.9</h3>
+    <p>Chỉ số hardening: <b>65</b>/100 ·
+       263 bài kiểm tra · <b>0</b> cảnh báo · 45 gợi ý</p>
+    <details style="margin-top:8px"><summary>45 gợi ý của Lynis</summary>
+      <table style="margin-top:6px"><thead><tr><th>Test</th><th>Gợi ý</th><th>Chi tiết</th></tr></thead><tbody>
+<tr><td class="mono">LYNIS</td><td>This release is more than 4 months old. Check the website or GitHub to see if there is an update available.</td><td class="muted"></td></tr><tr><td class="mono">DEB-0280</td><td>Install libpam-tmpdir to set $TMP and $TMPDIR for PAM sessions</td><td class="muted"></td></tr><tr><td class="mono">DEB-0810</td><td>Install apt-listbugs to display a list of critical bugs prior to each APT installation.</td><td class="muted"></td></tr><tr><td class="mono">DEB-0811</td><td>Install apt-listchanges to display any significant changes prior to any upgrade via APT.</td><td class="muted"></td></tr><tr><td class="mono">DEB-0880</td><td>Install fail2ban to automatically ban hosts that commit multiple authentication errors.</td><td class="muted"></td></tr><tr><td class="mono">BOOT-5122</td><td>Set a password on GRUB boot loader to prevent altering boot configuration (e.g. boot in single user mode without password)</td><td class="muted"></td></tr><tr><td class="mono">BOOT-5264</td><td>Consider hardening system services</td><td class="muted">Run &#39;/usr/bin/systemd-analyze security SERVICE&#39; for each service</td></tr><tr><td class="mono">KRNL-5820</td><td>If not required, consider explicit disabling of core dump in /etc/security/limits.conf file</td><td class="muted"></td></tr><tr><td class="mono">AUTH-9229</td><td>Check PAM configuration, add rounds if applicable and expire passwords to encrypt with new values</td><td class="muted"></td></tr><tr><td class="mono">AUTH-9230</td><td>Configure password hashing rounds in /etc/login.defs</td><td class="muted"></td></tr><tr><td class="mono">AUTH-9286</td><td>Configure minimum password age in /etc/login.defs</td><td class="muted"></td></tr><tr><td class="mono">AUTH-9328</td><td>Default umask in /etc/login.defs could be more strict like 027</td><td class="muted"></td></tr><tr><td class="mono">FILE-6310</td><td>To decrease the impact of a full /home file system, place /home on a separate partition</td><td class="muted"></td></tr><tr><td class="mono">FILE-6310</td><td>To decrease the impact of a full /tmp file system, place /tmp on a separate partition</td><td class="muted"></td></tr><tr><td class="mono">FILE-6310</td><td>To decrease the impact of a full /var file system, place /var on a separate partition</td><td class="muted"></td></tr><tr><td class="mono">USB-1000</td><td>Disable drivers like USB storage when not used, to prevent unauthorized storage or data theft</td><td class="muted"></td></tr><tr><td class="mono">NAME-4028</td><td>Check DNS configuration for the dns domain name</td><td class="muted"></td></tr><tr><td class="mono">PKGS-7370</td><td>Install debsums utility for the verification of packages with known good database.</td><td class="muted"></td></tr><tr><td class="mono">PKGS-7394</td><td>Install package apt-show-versions for patch management purposes</td><td class="muted"></td></tr><tr><td class="mono">NETW-3200</td><td>Determine if protocol &#39;dccp&#39; is really needed on this system</td><td class="muted"></td></tr><tr><td class="mono">NETW-3200</td><td>Determine if protocol &#39;sctp&#39; is really needed on this system</td><td class="muted"></td></tr><tr><td class="mono">NETW-3200</td><td>Determine if protocol &#39;rds&#39; is really needed on this system</td><td class="muted"></td></tr><tr><td class="mono">NETW-3200</td><td>Determine if protocol &#39;tipc&#39; is really needed on this system</td><td class="muted"></td></tr><tr><td class="mono">FIRE-4513</td><td>Check iptables rules to see which rules are currently not used</td><td class="muted"></td></tr><tr><td class="mono">HTTP-6710</td><td>Add HTTPS to nginx virtual hosts for enhanced protection of sensitive data and privacy</td><td class="muted"></td></tr><tr><td class="mono">SSH-7408</td><td>Consider hardening SSH configuration</td><td class="muted">AllowTcpForwarding (set YES to NO)</td></tr><tr><td class="mono">SSH-7408</td><td>Consider hardening SSH configuration</td><td class="muted">ClientAliveCountMax (set 3 to 2)</td></tr><tr><td class="mono">SSH-7408</td><td>Consider hardening SSH configuration</td><td class="muted">LogLevel (set INFO to VERBOSE)</td></tr><tr><td class="mono">SSH-7408</td><td>Consider hardening SSH configuration</td><td class="muted">MaxAuthTries (set 10 to 3)</td></tr><tr><td class="mono">SSH-7408</td><td>Consider hardening SSH configuration</td><td class="muted">MaxSessions (set 10 to 2)</td></tr><tr><td class="mono">SSH-7408</td><td>Consider hardening SSH configuration</td><td class="muted">Port (set 22 to )</td></tr><tr><td class="mono">SSH-7408</td><td>Consider hardening SSH configuration</td><td class="muted">TCPKeepAlive (set YES to NO)</td></tr><tr><td class="mono">SSH-7408</td><td>Consider hardening SSH configuration</td><td class="muted">AllowAgentForwarding (set YES to NO)</td></tr><tr><td class="mono">LOGG-2154</td><td>Enable logging to an external logging host for archiving purposes and additional protection</td><td class="muted"></td></tr><tr><td class="mono">LOGG-2190</td><td>Check what deleted files are still in use and why.</td><td class="muted"></td></tr><tr><td class="mono">BANN-7126</td><td>Add a legal banner to /etc/issue, to warn unauthorized users</td><td class="muted"></td></tr><tr><td class="mono">BANN-7130</td><td>Add legal banner to /etc/issue.net, to warn unauthorized users</td><td class="muted"></td></tr><tr><td class="mono">ACCT-9622</td><td>Enable process accounting</td><td class="muted"></td></tr><tr><td class="mono">ACCT-9626</td><td>Enable sysstat to collect accounting (disabled)</td><td class="muted"></td></tr><tr><td class="mono">ACCT-9628</td><td>Enable auditd to collect audit information</td><td class="muted"></td></tr><tr><td class="mono">FINT-4350</td><td>Install a file integrity tool to monitor changes to critical and sensitive files</td><td class="muted"></td></tr><tr><td class="mono">TOOL-5002</td><td>Determine if automation tools are present for system management</td><td class="muted"></td></tr><tr><td class="mono">FILE-7524</td><td>Consider restricting file permissions</td><td class="muted">See screen output or log file</td></tr><tr><td class="mono">KRNL-6000</td><td>One or more sysctl values differ from the scan profile and could be tweaked</td><td class="muted"></td></tr><tr><td class="mono">HRDN-7230</td><td>Harden the system by installing at least one malware scanner, to perform periodic file system scans</td><td class="muted"></td></tr>      </tbody></table>
+    </details>
+  </div>
+
+
+  <h3 style="margin-top:22px">Điểm tuân thủ CIS Level 1 (chuẩn chính thức) — chấm bởi Wazuh SCA, hiệu chỉnh bởi Auditor</h3>
+  <div class="card"><table>
+    <thead><tr><th>Máy</th><th>Agent</th><th>Policy</th><th class="num">Điểm CIS (Wazuh)</th><th class="num">Điểm CIS hiệu chỉnh</th><th class="num">Đạt / Lỗi / Không áp dụng</th></tr></thead>
+    <tbody>      <tr><td class="mono">golden-01</td><td>005 · active</td><td>CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0.</td>
+        <td class="num">49%</td><td class="num">49.1%</td><td class="num">132 / 137 / 10</td></tr>
+</tbody></table></div>
+  <h4 style="margin-top:14px">Các mục Auditor hiệu chỉnh so với Wazuh (có bằng chứng từ cấu hình đang hiệu lực)</h4>
+  <div class="card"><table>
+    <thead><tr><th>Máy</th><th>Check CIS (Wazuh)</th><th>Wazuh</th><th>Auditor</th><th>Luật</th><th>Bằng chứng</th></tr></thead>
+    <tbody>      <tr><td class="mono">golden-01</td><td>WZ-35542 Ensure address space layout randomization is enabled.</td><td>passed</td><td>failed</td>
+        <td class="mono">OS-002</td><td>sysctl.kernel.randomize_va_space = 0 (yêu cầu: = 2)</td></tr>      <tr><td class="mono">golden-01</td><td>WZ-35659 Ensure sshd PermitRootLogin is disabled.</td><td>failed</td><td>passed</td>
+        <td class="mono">SSH-001</td><td>Đạt yêu cầu</td></tr></tbody></table></div>
+  <h4 style="margin-top:14px">Lỗi CIS xếp theo rủi ro (mức độ theo danh mục CIS của nhóm × bối cảnh tài sản) — 15 mục đầu mỗi máy</h4>
+  <details style="margin-top:6px"><summary><span class="mono">golden-01</span>: CIS 49.1% (hiệu chỉnh 49.1%, Level 1 56.3%) ·
+    lỗi NT/C/TB/T = 0/48/89/0</summary>
+    <table style="margin-top:6px"><thead><tr><th>Luật</th><th>Mã CIS</th><th>Khuyến nghị</th><th>Mức độ</th><th class="num">L×I</th><th>ATT&amp;CK</th></tr></thead><tbody>
+<tr><td class="mono">CISL-037</td><td class="mono">1.3.1.1</td><td>Ensure AppArmor is installed.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1068</td></tr><tr><td class="mono">CISL-038</td><td class="mono">1.3.1.2</td><td>Ensure AppArmor is enabled in the bootloader configuration.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1068</td></tr><tr><td class="mono">CISL-040</td><td class="mono">1.3.1.4</td><td>Ensure all AppArmor Profiles are enforcing.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1068</td></tr><tr><td class="mono">CISL-041</td><td class="mono">1.4.1</td><td>Ensure bootloader password is set.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1068</td></tr><tr><td class="mono">CISL-044</td><td class="mono">1.5.3</td><td>Ensure core dumps are restricted.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1068</td></tr><tr><td class="mono">CISL-074</td><td class="mono">2.1.13</td><td>Ensure rsync services are not in use.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1210</td></tr><tr><td class="mono">CISL-101</td><td class="mono">2.4.1.8</td><td>Ensure crontab is restricted to authorized users.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1548.003</td></tr><tr><td class="mono">CISL-102</td><td class="mono">2.4.2.1</td><td>Ensure at is restricted to authorized users.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1548.003</td></tr><tr><td class="mono">CISL-105</td><td class="mono">3.2.1</td><td>Ensure dccp kernel module is not available.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1557</td></tr><tr><td class="mono">CISL-106</td><td class="mono">3.2.2</td><td>Ensure tipc kernel module is not available.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1557</td></tr><tr><td class="mono">CISL-107</td><td class="mono">3.2.3</td><td>Ensure rds kernel module is not available.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1557</td></tr><tr><td class="mono">CISL-108</td><td class="mono">3.2.4</td><td>Ensure sctp kernel module is not available.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1557</td></tr><tr><td class="mono">CISL-110</td><td class="mono">3.3.2</td><td>Ensure packet redirect sending is disabled.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1557</td></tr><tr><td class="mono">CISL-115</td><td class="mono">3.3.7</td><td>Ensure reverse path filtering is enabled.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1557</td></tr><tr><td class="mono">CISL-116</td><td class="mono">3.3.8</td><td>Ensure source routed packets are not accepted.</td>
+      <td>medium</td><td class="num">12</td><td class="mono">T1557</td></tr>    </tbody></table></details></section>
+
+<section id="phuluc">
+  <h2>Phụ lục</h2>
+  <p class="sub">A. Kết quả đầy đủ theo máy · B. Phương pháp chấm điểm · C. Thông tin lần chạy và thu thập</p>
+
+  <div class="card pad">
+    <h3>A. Kết quả đầy đủ theo máy</h3>
+    <details>
+      <summary><b class="mono">golden-01</b> — 19 đạt, 13 không đạt, 0 lỗi, 15 không áp dụng</summary>
+      <table style="margin-top:8px">
+        <thead><tr><th>Rule</th><th>Nội dung</th><th>Trạng thái</th><th>Ghi chú</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">ACC-001</td><td>Tài khoản không hoạt động đã bị khoá</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">ACC-002</td><td>Chỉ tài khoản root có UID 0</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">ACC-003</td><td>Không có tài khoản mật khẩu rỗng</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">DB-001</td><td>PostgreSQL không dùng phương thức xác thực trust</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng (postgres.present = False)</td></tr>
+          <tr><td class="mono">DB-002</td><td>PostgreSQL không chấp nhận kết nối từ mọi địa chỉ</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng (postgres.present = False)</td></tr>
+          <tr><td class="mono">DB-003</td><td>PostgreSQL băm mật khẩu bằng SCRAM-SHA-256</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng (postgres.present = False)</td></tr>
+          <tr><td class="mono">FS-001</td><td>Quyền truy cập /etc/shadow và /etc/gshadow chặt chẽ</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">files.shadow_perms_bad = [&#39;/etc/shadow 644 root:shadow&#39;] (yêu cầu: rỗng)</td></tr>
+          <tr><td class="mono">FS-002</td><td>Không có file ai cũng ghi được trong /etc</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">FS-003</td><td>Không có file SUID/SGID bất thường</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">files.suid_unexpected = [&#39;/usr/bin/find 4755 root:root (SUID, GTFOBins: leo thang được)&#39;] (yêu cầu: rỗng)</td></tr>
+          <tr><td class="mono">FS-004</td><td>Khoá riêng và tệp chứa bí mật không cho mọi người đọc</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">files.secrets_world_readable = [&#39;/opt/portal/.env 644 root:root (tên tệp bí mật)&#39;, &#39;/opt/portal/deploy_ed25519 644 root:root (chứa khoá riêng, tên tệp bí mật)&#39;] (yêu cầu: rỗng)</td></tr>
+          <tr><td class="mono">FW-001</td><td>Firewall trên máy chủ được bật và mặc định chặn chiều vào</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">LOG-001</td><td>Dịch vụ auditd đang chạy</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">logging.auditd_active = False (yêu cầu: đúng)</td></tr>
+          <tr><td class="mono">LOG-002</td><td>Log hệ thống (journald) được lưu bền vững</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">NET-001</td><td>Dịch vụ cơ sở dữ liệu không lắng nghe trên mọi interface</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng (network.db_listening = False)</td></tr>
+          <tr><td class="mono">NET-002</td><td>Chỉ các cổng đã khai báo trong inventory được lộ ra mạng</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">NET-003</td><td>Chỉ dịch vụ đã khai báo được lắng nghe trên interface mạng</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">network.undeclared_listening = [&#39;0.0.0.0:8088 (python3)&#39;] (yêu cầu: rỗng)</td></tr>
+          <tr><td class="mono">OS-001</td><td>Hệ điều hành còn trong vòng đời hỗ trợ</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">OS-002</td><td>Bật ngẫu nhiên hoá không gian địa chỉ (ASLR)</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">sysctl.kernel.randomize_va_space = 0 (yêu cầu: = 2)</td></tr>
+          <tr><td class="mono">OS-003</td><td>Tắt chuyển tiếp gói IPv4 trên máy không làm router</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">PKG-001</td><td>Không còn bản cập nhật bảo mật chưa cài</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">PKG-002</td><td>Tự động cài bản vá bảo mật (unattended-upgrades) được bật</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">PRIV-001</td><td>Không có người dùng được sudo toàn quyền mà không cần mật khẩu</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">PRIV-002</td><td>Tác vụ cron chạy bằng root không gọi tệp mà người khác sửa được</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">cron.root_writable_targets = [&#39;/usr/local/bin/asset-cache.sh (chạy bằng root từ /etc/cron.d/asset-cache; người khác ghi được: tệp 775 www-data:www-data)&#39;] (yêu cầu: rỗng)</td></tr>
+          <tr><td class="mono">PWD-001</td><td>Chính sách độ phức tạp mật khẩu yêu cầu tối thiểu 14 ký tự</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">password.minlen = 6 (yêu cầu: ≥ 14)</td></tr>
+          <tr><td class="mono">PWD-002</td><td>Mật khẩu có thời hạn tối đa 365 ngày</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">password.login_defs_max_days = 99999 (yêu cầu: ≤ 365)</td></tr>
+          <tr><td class="mono">PWD-003</td><td>Mật khẩu được băm bằng thuật toán mạnh (yescrypt / SHA-512)</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">SSH-001</td><td>SSH không cho phép root đăng nhập trực tiếp</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">SSH-002</td><td>SSH chỉ cho phép xác thực bằng khoá (tắt mật khẩu)</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">sshd.passwordauthentication = &#39;yes&#39; (yêu cầu: = &#39;no&#39;); sshd.kbdinteractiveauthentication = &#39;yes&#39; (yêu cầu: = &#39;no&#39;)</td></tr>
+          <tr><td class="mono">SSH-003</td><td>SSH không cho phép mật khẩu rỗng</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">SSH-004</td><td>SSH giới hạn số lần thử xác thực (MaxAuthTries ≤ 4)</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">sshd.maxauthtries = 10 (yêu cầu: ≤ 4)</td></tr>
+          <tr><td class="mono">SSH-005</td><td>SSH tắt chuyển tiếp X11</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">SSH-006</td><td>SSH giới hạn thời gian chờ đăng nhập (LoginGraceTime ≤ 60s)</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">SSH-007</td><td>SSH không dùng thuật toán mã hoá yếu</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">SVC-001</td><td>Không chạy dịch vụ truyền rõ (telnet, FTP, rsh, tftp…)</td>
+              <td><span class="badge s-PASS">Đạt</span></td>
+              <td class="muted" style="font-size:12.5px"></td></tr>
+          <tr><td class="mono">WEB-001</td><td>Nginx không tiết lộ phiên bản</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">nginx.server_tokens_off = False (yêu cầu: đúng)</td></tr>
+          <tr><td class="mono">WEB-002</td><td>Nginx không bật liệt kê thư mục (autoindex)</td>
+              <td><span class="badge s-FAIL">Không đạt</span></td>
+              <td class="muted" style="font-size:12.5px">nginx.autoindex_on = [&#39;autoindex on&#39;] (yêu cầu: rỗng)</td></tr>
+          <tr><td class="mono">WIN-001</td><td>SMBv1 đã bị tắt</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-002</td><td>Máy chủ SMB bắt buộc ký gói tin</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-003</td><td>Remote Desktop bắt buộc Network Level Authentication</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-004</td><td>Windows Firewall bật trên mọi profile</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-005</td><td>Nhóm Administrators chỉ gồm tài khoản được phê duyệt</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-006</td><td>Độ dài mật khẩu tối thiểu từ 14 ký tự</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-007</td><td>Khoá tài khoản sau tối đa 10 lần đăng nhập sai</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-008</td><td>Cập nhật tự động không bị tắt</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-009</td><td>Microsoft Defender bảo vệ thời gian thực đang bật</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-010</td><td>User Account Control đang bật</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+          <tr><td class="mono">WIN-011</td><td>Tài khoản Guest bị vô hiệu hoá</td>
+              <td><span class="badge s-NOT_APPLICABLE">Không áp dụng</span></td>
+              <td class="muted" style="font-size:12.5px">Không áp dụng cho linux</td></tr>
+        </tbody>
+      </table>
+    </details>
+  </div>
+
+  <div class="card pad method" style="margin-top:14px">
+    <h3>B. Phương pháp chấm điểm</h3>
+    <p><b>Rủi ro của mỗi phát hiện</b> theo ma trận 5×5 Khả năng (L) × Ảnh hưởng (I), kết hợp thuộc tính của rule và ngữ cảnh tài sản trong inventory:</p>
+    <p><code>L = likelihood_rule (1–3) + exposure_máy (nội bộ 1, quản trị 2, public 3) − 1</code></p>
+    <p><code>I = 1 + ⌊(impact_rule (1–4) + criticality_máy (1–4) − 2) × 2/3⌋</code></p>
+    <p>Điểm = L × I (1–25). Mức: nghiêm trọng ≥ 15, cao 10–14, trung bình 5–9, thấp 1–4.</p>
+    <p><b>Điểm tuân thủ của máy</b> = tổng trọng số rule đạt / tổng trọng số rule được đánh giá; trọng số theo mức nghiêm trọng: thấp 1, trung bình 2, cao 4, nghiêm trọng 8. Rule lỗi thu thập không tính vào điểm mà làm giảm độ phủ, để việc thiếu dữ liệu không bị che giấu thành "đạt".</p>
+    <p><b>Điểm toàn hệ thống</b> = trung bình điểm các máy, có trọng số theo mức quan trọng của máy.</p>
+  </div>
+
+  <div class="card pad" style="margin-top:14px">
+    <h3>C. Thông tin lần chạy và thu thập</h3>
+    <table class="ev">
+      <tr><td>run_id</td><td>20261206T092449Z-ce03</td></tr>
+      <tr><td>tool_version</td><td>secaudit 1.0.0 (schema 1.0)</td></tr>
+      <tr><td>thời gian</td><td>06/12/2026 16:24 (giờ VN) → 06/12/2026 16:26 (giờ VN)</td></tr>
+      <tr><td>ruleset</td><td>secaudit-linux-baseline v1.2.0 · sha256 9ebe4ced46dc3c45…</td></tr>
+      <tr><td>inventory</td><td>sha256 5c1c56cbbaff28dd…</td></tr>
+    </table>
+    <table style="margin-top:12px">
+      <thead><tr><th>Máy</th><th>Trạng thái</th><th>Transport</th><th>Helper</th><th>Thu thập lúc</th><th>Ghi chú</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">golden-01</td>
+            <td><span class="badge c-ok">ok</span></td>
+            <td>ssh</td><td class="mono">1.3.0</td>
+            <td>06/12/2026 16:24 (giờ VN)</td>
+            <td style="font-size:12.5px"><span class="muted">—</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</main>
+<footer>Sinh tự động bởi Auditor (secaudit) 1.0.0 · Dữ liệu gốc: results.json, raw/, facts/ trong thư mục lần chạy</footer>
+</body>
+</html>

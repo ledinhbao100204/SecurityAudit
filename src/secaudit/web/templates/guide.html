@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Hướng dẫn{% endblock %}{% block h1 %}Hướng dẫn sử dụng{% endblock %}
+{% block desc %}{{ brand }} làm gì, dùng thế nào, và các thuật ngữ trên giao diện nghĩa là gì.{% endblock %}
+{% block content %}
+<div class="grid g2">
+<div class="card prose"><h2>{{ brand }} làm gì?</h2>
+<p>{{ brand }} là một "kiểm toán viên bảo mật" tự động cho hệ thống nhiều máy. Nó vào từng máy (chỉ đọc) xem cấu hình, tìm chỗ sai,
+rồi dùng AI agent suy luận như một chuyên gia: lỗi nào thực sự nguy hiểm <b>trong mạng cụ thể này</b>, kẻ tấn công có thể nối các lỗi
+thành đường đột nhập ra sao, và nên sửa gì trước.</p>
+<h3>Hai tầng</h3>
+<p><b>Tầng 1 – đánh giá tất định:</b> chuẩn CIS Benchmark do Wazuh SCA chấm (CIS Ubuntu 24.04 v1.0.0: 279 check; CIS Windows 10 Enterprise v4.0.0: 424 check;
+Level 1 bắt buộc, Level 2 tuỳ chọn), được hiệu chỉnh khi Wazuh đọc sai cấu hình đang hiệu lực, cộng 26 luật bổ sung cho các lỗi CIS không kiểm tra
+(cấu hình ứng dụng, leo thang đặc quyền, dịch vụ lạ). Nhanh, tất định, nhưng đánh giá từng máy riêng lẻ với công thức rủi ro cố định.</p>
+<p><b>Tầng 2 – AI agent:</b> đọc kết quả tầng 1 (CIS qua Wazuh SCA và luật bổ sung) cùng Lynis, OpenVAS và sơ đồ mạng; đánh giá lại rủi ro theo bối cảnh, phân xử khi các
+nguồn mâu thuẫn, dựng chuỗi tấn công, lập lộ trình. Mọi kết luận đi qua <b>bộ kiểm chứng</b> tự động: agent không thể bịa mã lỗi, luồng mạng hay kỹ thuật tấn công.</p>
+<h3>Tự phản ứng khi bị tấn công</h3>
+<p>Khi Wazuh (SIEM) phát hiện dấu hiệu tấn công, {{ brand }} tự kiểm toán lại và giải thích lỗi nào giúp cuộc tấn công thành công. Xem trang <a href="/canh-bao">Cảnh báo SIEM</a>.</p>
+</div>
+<div class="card prose"><h2>Dùng thế nào?</h2>
+<p><b>1.</b> Vào <a href="/chay">Kiểm toán</a>, bấm <b>Quét + phân tích</b>.</p>
+<p><b>2.</b> Theo dõi nhật ký: dòng đỏ là bộ kiểm chứng bắt lỗi của agent, dòng xanh là kết luận được chấp nhận.</p>
+<p><b>3.</b> Xong, xem <a href="/">Tổng quan</a>: sơ đồ mạng tô màu, chuỗi tấn công, lộ trình. Bấm tên máy để xem từng lỗi, bấm mã lỗi để xem cách sửa.</p>
+<p><b>4.</b> Báo cáo đầy đủ (tải về, gửi đi được): trang <a href="/lan-quet">Lần quét</a> hoặc Telegram.</p>
+<h3>Telegram</h3>
+<p><span class="mono">/may</span>, <span class="mono">/quet</span>, <span class="mono">/phantich [haiku|sonnet]</span>, <span class="mono">/baocao</span>, <span class="mono">/trangthai</span>. Việc chạy từ web cũng gửi kết quả về Telegram.</p>
+<h3>Mô hình AI</h3>
+<p>Chọn Claude Haiku 5.5 (nhanh) hoặc Claude Sonnet 5.5 (phân tích sâu hơn). Chi phí API được giới hạn theo ngày (góc trên bên phải).</p>
+</div>
+</div>
+<div class="card" style="margin-top:16px"><h2>Thuật ngữ</h2>
+<dl class="gl">
+<dt>Lỗi cấu hình / phát hiện</dt><dd>Một check CIS hoặc một luật bổ sung KHÔNG ĐẠT trên một máy, ký hiệu <span class="mono">máy:MÃ</span>; check CIS có dạng <span class="mono">máy:WZ-&lt;mã check&gt;</span>. Ví dụ <a class="mono" href="/quy-tac/web-01:SSH-002">web-01:SSH-002</a>.</dd>
+<dt>Điểm tuân thủ</dt><dd>Điểm gộp các check CIS (đã hiệu chỉnh) và luật bổ sung, có trọng số theo mức độ (thấp 1, trung bình 2, cao 4, nghiêm trọng 8): tổng trọng số mục đạt chia tổng trọng số mục được kiểm tra. Phát hiện được ánh xạ sang điều khoản ISO/IEC 27001:2022 và PCI DSS v4.0.1.</dd>
+<dt>So với chuẩn</dt><dd>Mức đạt của một máy Linux so với máy chuẩn golden-01 (= 100 điểm), chỉ tính các mục golden-01 đạt.</dd>
+<dt>Rủi ro L×I</dt><dd>Khả năng xảy ra (L) × mức tác động (I). Chia 4 mức: <span class="b critical">Nghiêm trọng</span> ≥15 · <span class="b high">Cao</span> 10–14 · <span class="b medium">Trung bình</span> 5–9 · <span class="b low">Thấp</span> 1–4.</dd>
+<dt>Bối cảnh</dt><dd>Vai trò máy, độ quan trọng, dữ liệu đang giữ, có lộ ra Internet không (inventory) và ai được kết nối tới ai (chính sách mạng).</dd>
+<dt>Nâng / hạ</dt><dd>Agent đánh giá rủi ro cao hơn (▲) hoặc thấp hơn (▼) công thức tầng 1 vì bối cảnh, có giải thích.</dd>
+<dt>Chuỗi tấn công</dt><dd>Các bước kẻ tấn công nối nhiều lỗi trên nhiều máy, chỉ đi qua luồng mạng được phép. <b>Điểm cắt chuỗi</b>: sửa một lỗi này là chặn cả chuỗi.</dd>
+<dt>Nguồn dữ liệu</dt><dd><b>Wazuh SCA</b> (CIS Benchmark do agent Wazuh chấm, nguồn chấm CIS chính); <b>Lynis</b> (hardening trên máy Linux) và <b>OpenVAS</b> (quét lỗ hổng từ mạng vào) là nguồn đối chiếu.</dd>
+<dt>Mức khớp nguồn</dt><dd><span class="b ok">nguồn khác xác nhận</span> Lynis/OpenVAS/Wazuh cũng thấy lỗi · <span class="b bad">mâu thuẫn giữa các nguồn</span> nguồn khác báo ngược lại, agent giải thích nên tin bên nào (ví dụ Wazuh báo firewall bật nhưng thực tế đang tắt) · <span class="b gray">chỉ tầng 1 thấy</span>.</dd>
+<dt>Bộ kiểm chứng (verifier)</dt><dd>Kiểm tra tự động mọi kết luận của agent: mã lỗi, kỹ thuật ATT&amp;CK, điều khoản phải có thật; chuỗi phải đi qua luồng có thật; đủ mọi lỗi. Sai thì agent phải sửa.</dd>
+<dt>MITRE ATT&amp;CK</dt><dd>Danh mục kỹ thuật tấn công chuẩn (ví dụ T1110 dò mật khẩu) gắn cho từng lỗi.</dd>
+<dt>Kịch bản A / B</dt><dd>A: lab gốc. B: cùng lỗi nhưng đổi bối cảnh (web-01 thành cổng thanh toán, db-01 thành CSDL thử, jump-01 không mở ra Internet) để kiểm tra agent có đổi ưu tiên đúng không.</dd>
+<dt>Đáp án lab</dt><dd>Do nhóm soạn trước: 32 case lỗi/không lỗi, các chuỗi tấn công và thứ tự ưu tiên kỳ vọng. Dùng để chấm hệ thống ở trang <a href="/thuc-nghiem">Thực nghiệm</a>.</dd>
+<dt>golden-01</dt><dd>Máy chuẩn đã gia cố theo CIS Level 1, không gài lỗi: mốc 100 điểm khi chấm điểm so với chuẩn các máy Linux khác.</dd>
+</dl></div>
+{% endblock %}

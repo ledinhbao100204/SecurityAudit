@@ -1,0 +1,39 @@
+{
+  "schema": "secaudit-agent/1",
+  "run_id": "20261207T071333Z-0d5f",
+  "model": "claude-haiku-5-5",
+  "created_at": "2026-12-07T07:16:57Z",
+  "status": "failed",
+  "error": "Anthropic API lỗi 402: {\"type\":\"error\",\"error\":{\"type\":\"billing_error\",\"message\":\"Insufficient balance ($0.0447 available). Redeem a coupon at https://fableaiapi.com/dashboard/balance\"}}",
+  "steps": 24,
+  "repairs": 0,
+  "duration_s": 75.0,
+  "usage": {
+    "input_tokens": 705113,
+    "output_tokens": 1882,
+    "cache_read_tokens": 638030,
+    "cache_write_tokens": 0,
+    "requests": 23,
+    "max_prompt_tokens": 86696,
+    "cost_usd": 0.0778
+  },
+  "llm_settings": {
+    "effort": null,
+    "thinking": "off",
+    "max_tokens": 16000,
+    "notes": []
+  },
+  "attack_data": "full",
+  "hosts": {},
+  "chains": [],
+  "top_priorities": [],
+  "roadmap": [],
+  "compliance_catalog": "0.1-draft",
+  "summary": null,
+  "warnings": [],
+  "strategy": "react_verify",
+  "verifier_errors_ignored": {
+    "count": 0,
+    "items": []
+  }
+}

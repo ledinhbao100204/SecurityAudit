@@ -1,0 +1,91 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}Tổng quan{% endblock %}{% block h1 %}Tổng quan hệ thống{% endblock %}
+{% block desc %}Bức tranh an toàn của toàn bộ hệ thống theo lần kiểm toán gần nhất: điểm tuân thủ (gộp CIS của Wazuh SCA và luật bổ sung, trọng số theo mức độ), mức đạt so với máy chuẩn đã gia cố, các lỗi ngoài CIS, mức rủi ro sau khi AI agent xét bối cảnh, và các chuỗi tấn công có thể xảy ra.{% endblock %}
+{% block content %}
+{% if not run %}
+<div class="card empty">Chưa có lần kiểm toán nào.<br><br><a class="btn" href="/chay">Bắt đầu kiểm toán</a></div>
+{% else %}
+{% if pending %}<div class="tip">Có lần quét mới hơn ({{ pending|run_label }}) chưa được AI agent phân tích. Trang này đang hiện lần đã phân tích gần nhất.
+  <a href="/lan-quet/{{ pending }}">Xem lần quét mới</a> · <a href="/chay">Phân tích ngay</a></div>{% endif %}
+{% if chosen %}<div class="tip">Đang xem lần quét {{ run|run_label }} ({{ sm.hosts }} máy). <a href="/">Về lần quét đủ máy mới nhất</a></div>{% endif %}
+{% if last_analysed %}<div class="tip">Lần quét này chưa được AI agent phân tích nên chưa có chuỗi tấn công và mức rủi ro theo agent.
+  <a href="/chay">Phân tích ngay</a> · <a href="/?run={{ last_analysed }}">Xem lần đã phân tích gần nhất ({{ last_analysed|run_label }})</a></div>{% endif %}
+{% if sm.stale %}<div class="tip">Kết quả Wazuh SCA của {{ sm.stale|join(", ") }} cũ hơn 12 giờ so với lần thu thập; khởi động lại wazuh-agent trên máy đó để quét lại.</div>{% endif %}
+<div class="grid g5">
+  <div class="card kpi"><div class="l">Điểm tuân thủ<span class="help" title="Gộp check CIS của Wazuh SCA (đã hiệu chỉnh bằng bằng chứng của bộ thu thập, mức độ theo danh mục 703 mục) và các luật bổ sung ngoài CIS, trọng số theo mức độ 1/2/4/8; toàn hệ thống là trung bình theo mức quan trọng của máy">?</span></div>
+    {% if sm.score is not none %}<div class="v">{{ "%.1f"|format(sm.score) }}<span class="small muted">/100</span></div>
+    <div class="s">{% if sm.cis_l1 is not none %}CIS Level 1 đạt {{ "%.1f"|format(sm.cis_l1) }}%{% endif %}</div>
+    {% else %}<div class="v muted">—</div><div class="s">chưa có dữ liệu</div>{% endif %}</div>
+  <div class="card kpi"><div class="l">So với máy chuẩn<span class="help" title="Mức đạt so với máy chuẩn đã gia cố (= 100 điểm), trung bình các máy đích; chỉ tính các mục máy chuẩn đạt, trọng số 1/2/4/8">?</span></div>
+    {% if sm.base_avg is not none %}<div class="v">{{ "%.1f"|format(sm.base_avg) }}<span class="small muted">/100</span></div>
+    <div class="s">thấp nhất {{ sm.base_min[0] }} ({{ "%.1f"|format(sm.base_min[1]) }})</div>
+    {% else %}<div class="v muted">—</div><div class="s">chưa có máy chuẩn</div>{% endif %}</div>
+  <div class="card kpi"><div class="l">Lỗi mức cao trở lên<span class="help" title="Lỗi mức nghiêm trọng và cao theo rủi ro L×I của tầng 1, gồm check CIS Level 1 và luật bổ sung ngoài CIS. Check CIS Level 2 (tuỳ chọn) không tính ở đây">?</span></div>
+    <div class="v">{{ sm.high_plus if sm.high_plus is not none else "—" }}</div>
+    <div class="s">{% if sm.all_bands %}{{ m.bands(sm.all_bands) }}{% endif %}<br>trong đó {{ sm.findings }} lỗi ngoài CIS</div></div>
+  <div class="card kpi"><div class="l">Phân tích AI<span class="help" title="AI agent đánh giá lại từng lỗi theo vai trò máy, luồng mạng và bằng chứng từ các nguồn khác, rồi nối lỗi thành chuỗi tấn công xuyên máy">?</span></div>
+    {% if agent %}<div class="v" style="color:var(--crit)">{{ chains|length }} <span class="small muted">chuỗi tấn công</span></div>
+    <div class="s">{{ m.bands(ag_bands) }} · {{ agent.model }}</div>
+    {% else %}<div class="v muted">—</div><div class="s">chưa phân tích lần quét này · <a href="/chay">phân tích</a></div>{% endif %}</div>
+  <div class="card kpi"><div class="l">Lần kiểm toán</div><div class="v" style="font-size:20px">{{ run|run_label }}</div>
+    <div class="s">{{ sm.hosts }} máy · {{ sm.sources|join(", ") }}<br><a href="/lan-quet/{{ run }}">Chi tiết</a> · <a href="/bao-cao/{{ run }}/{{ ('agent/' + agent_dir + '/bao_cao.html') if agent_dir else 'report.html' }}" target="_blank">Báo cáo</a></div></div>
+</div>
+
+<div class="card" style="margin-top:16px"><h2>Sơ đồ mạng và mức rủi ro</h2>
+  <div class="cardsub">Mỗi ô là một máy, viền màu theo mức rủi ro cao nhất {{ "sau khi agent đánh giá" if agent else "của tầng 1" }}. Mũi tên là các luồng kết nối được phép theo chính sách mạng (rê chuột để xem cổng và mục đích). Bấm vào bảng "Theo máy" bên dưới để xem chi tiết từng máy.</div>
+  {{ m.netmap(net) }}</div>
+
+{% if agent %}<div class="grid g2" style="margin-top:16px">
+  <div class="card"><h2>Chuỗi tấn công</h2>
+    <div class="cardsub">Kẻ tấn công đi từ điểm vào, qua từng máy, tới mục tiêu. <b>Điểm cắt chuỗi</b> là các lỗi chỉ cần sửa một là chặn được cả chuỗi. Bấm mã lỗi để xem ý nghĩa và cách sửa.</div>
+    {% for c in chains %}{{ m.chainrow(c) }}{% else %}<div class="empty">Chưa có. Chạy <a href="/chay">phân tích AI</a> để agent tìm các chuỗi tấn công xuyên máy.</div>{% endfor %}
+  </div>
+  {% if agent %}<div class="card"><h2>Tóm tắt kết quả kiểm toán <span class="r muted">{{ agent.model }} · {{ agent.steps }} bước</span></h2>
+    <div class="summary">{{ agent.summary }}</div>
+    {% if agent.roadmap %}<h2 style="margin-top:14px">Lộ trình khắc phục</h2>
+    <div class="grid" style="gap:10px">{% for r in agent.roadmap[:5] %}
+      <div><span class="b {{ {'immediate':'critical','short_term':'high','medium_term':'medium'}.get(r.phase,'gray') }}">{{ {'immediate':'Ngay (24–72 giờ)','short_term':'Ngắn hạn (2 tuần)','medium_term':'Trung hạn (3 tháng)'}.get(r.phase, r.phase) }}</span> {{ r.title }}
+        <div class="small muted">{% for f in (r.finding_ids or [])[:6] %}{{ m.fid(f) }}{% if not loop.last %}, {% endif %}{% endfor %}{% if (r.finding_ids or [])|length > 6 %} …{% endif %}</div></div>{% endfor %}</div>{% endif %}
+  </div>{% else %}<div class="card"><h2>Tóm tắt kết quả kiểm toán</h2><div class="empty">Chưa phân tích lần quét này.</div></div>{% endif %}
+</div>{% endif %}
+
+<div class="grid" style="margin-top:16px">
+  <div class="card"><h2>Theo máy</h2>
+    <div class="cardsub">Bấm vào một dòng để xem mọi lỗi của máy đó. Ô màu là số lỗi theo mức rủi ro (rê chuột để xem).</div>
+    <table><tr><th>Máy</th><th>Vùng</th>
+      <th class="num" title="Điểm gộp CIS (Wazuh SCA, đã hiệu chỉnh) + luật bổ sung, trọng số theo mức độ; dòng dưới: tỉ lệ đạt CIS Level 1">Điểm tuân thủ</th>
+      <th class="num" title="Mức đạt so với máy chuẩn đã gia cố (= 100)">So với chuẩn</th>
+      <th title="Lỗi CIS Level 1 và luật bổ sung theo mức rủi ro: nghiêm trọng · cao · trung bình · thấp">Lỗi theo mức</th>
+      <th class="num" title="Số luật bổ sung ngoài CIS không đạt / số luật áp dụng cho máy">Lỗi ngoài CIS</th>
+      <th title="Lỗi sau khi AI agent đánh giá lại theo bối cảnh">Theo agent</th>
+      <th class="num" title="Số lỗ hổng mức Critical/High do OpenVAS tìm thấy (QoD ≥ 70)">OpenVAS<br><span class="small">cao trở lên</span></th></tr>
+    {% for r in rows %}<tr class="click" onclick="location.href='/may/{{ r.id }}?run={{ run }}'"><td><a href="/may/{{ r.id }}?run={{ run }}"><b>{{ r.id }}</b></a><div class="small muted">{{ r.address }} · {{ r.role }}</div></td><td>{{ r.zone }}</td>
+      <td class="num">{% if r.comp and r.comp.score is not none %}<b>{{ "%.1f"|format(r.comp.score) }}</b>{% if r.cis and r.cis.l1 is not none %}<div class="small muted">CIS L1 {{ r.cis.l1 }}%{% if r.cis.n_adj %} · {{ r.cis.n_adj }} hiệu chỉnh{% endif %}</div>{% endif %}{% else %}—{% endif %}</td>
+      <td class="num">{% if r.base %}{% if r.base.reference == r.id %}100<div class="small muted">máy chuẩn</div>{% else %}<b>{{ "%.1f"|format(r.base.score) }}</b><div class="small muted">lệch {{ r.base.gap_count }} mục</div>{% endif %}{% else %}—{% endif %}</td>
+      <td>{{ m.bands(r.comp.bands) if r.comp else "—" }}</td>
+      <td class="num">{{ r.comp.rules.failed }} / {{ r.comp.rules.passed + r.comp.rules.failed }}</td>
+      <td>{{ m.bands(r.agent) if r.agent else "—" }}</td>
+      <td class="num">{{ r.openvas if r.openvas is not none else "—" }}</td></tr>{% endfor %}
+    </table>
+    <div class="legend" style="margin-top:8px"><span><i style="background:#b42318"></i>Nghiêm trọng</span><span><i style="background:#e8590c"></i>Cao</span><span><i style="background:#c99400"></i>Trung bình</span><span><i style="background:#3b7d3f"></i>Thấp</span></div></div>
+  <div class="card"><h2>Điểm tuân thủ qua các lần quét</h2>
+    {% set pts = trend|selectattr("cis_l1")|list %}
+    {% if pts|length > 1 %}{% set W, H, P = 420, 180, 28 %}
+    <svg viewBox="0 0 {{ W }} {{ H + 30 }}" width="100%" style="max-width:560px">
+      {% for y in [0, 25, 50, 75, 100] %}<line x1="{{ P }}" x2="{{ W - 6 }}" y1="{{ H - y / 100 * (H - 10) }}" y2="{{ H - y / 100 * (H - 10) }}" stroke="#eef0f3"/>
+      <text x="2" y="{{ H - y / 100 * (H - 10) + 4 }}" font-size="10" fill="#98a2b3">{{ y }}</text>{% endfor %}
+      {% set step = (W - P - 16) / (pts|length - 1) %}
+      <polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="{% for p in pts %}{{ P + loop.index0 * step }},{{ H - p.score / 100 * (H - 10) }} {% endfor %}"/>
+      {% for p in pts %}<circle cx="{{ P + loop.index0 * step }}" cy="{{ H - p.score / 100 * (H - 10) }}" r="3.5" fill="#2563eb"><title>{{ p.label }}: điểm tuân thủ {{ p.score }}{% if p.base_avg is not none %}, so với chuẩn {{ p.base_avg }}{% endif %}</title></circle>{% endfor %}
+      {% set bp = pts|selectattr("base_avg")|list %}{% if bp|length > 1 %}
+      <polyline fill="none" stroke="#e08a2e" stroke-width="2" stroke-dasharray="5 3" points="{% for p in pts %}{% if p.base_avg is not none %}{{ P + loop.index0 * step }},{{ H - p.base_avg / 100 * (H - 10) }} {% endif %}{% endfor %}"/>{% endif %}
+      <text x="{{ P }}" y="{{ H + 22 }}" font-size="10.5" fill="#98a2b3">{{ pts[0].label }}</text>
+      <text x="{{ W - 6 }}" y="{{ H + 22 }}" font-size="10.5" fill="#98a2b3" text-anchor="end">{{ pts[-1].label }}</text>
+    </svg>
+    <div class="legend"><span><i style="background:#2563eb"></i>Điểm tuân thủ (CIS + luật bổ sung)</span><span><i style="background:#e08a2e"></i>So với máy chuẩn</span></div>
+    {% else %}<div class="empty">Cần ít nhất 2 lần quét có dữ liệu Wazuh SCA để vẽ xu hướng.</div>{% endif %}
+    <div class="small muted">Chỉ so các lần quét có cùng tập máy với lần đang xem và có kết quả CIS đã gắn nhãn. Điểm tăng khi lỗi được sửa.</div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

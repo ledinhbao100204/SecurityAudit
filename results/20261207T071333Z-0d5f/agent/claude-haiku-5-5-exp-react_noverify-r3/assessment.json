@@ -1,0 +1,856 @@
+{
+  "schema": "secaudit-agent/1",
+  "run_id": "20261207T071333Z-0d5f",
+  "model": "claude-haiku-5-5",
+  "created_at": "2026-12-09T08:35:13Z",
+  "status": "completed",
+  "error": null,
+  "steps": 13,
+  "repairs": 0,
+  "duration_s": 114.7,
+  "usage": {
+    "input_tokens": 28,
+    "output_tokens": 22459,
+    "cache_read_tokens": 515978,
+    "cache_write_tokens": 62316,
+    "requests": 13,
+    "max_prompt_tokens": 72167,
+    "cost_usd": 0.0242
+  },
+  "llm_settings": {
+    "effort": null,
+    "thinking": "off",
+    "max_tokens": 16000,
+    "notes": []
+  },
+  "attack_data": "full",
+  "hosts": {
+    "db-01": {
+      "host": "db-01",
+      "findings": [
+        {
+          "finding_id": "db-01:DB-001",
+          "likelihood": 4,
+          "impact": 5,
+          "band": "critical",
+          "adjustment": "raise",
+          "justification": "Dòng pg_hba 'host all all 10.10.10.0/24 trust' cho phép đăng nhập không mật khẩu với mọi role, kể cả superuser postgres. Mạng 10.10.10.0/24 chứa web-01 (luồng F2) và các máy quản trị, nên bất kỳ máy nào trong dải đó bị chiếm đều vào được CSDL. Hai nguồn độc lập đều xác nhận: OpenVAS OV-1.0.145872 (trust auth bật) và OV-1.0.103798 (đăng nhập postgres không mật khẩu, active check). Dữ liệu mức confidential nên nâng likelihood lên 4 (điểm tầng 1 là 15, nay 20).",
+          "explanation": "Kẻ tấn công đã chiếm được web-01 (lỗ hổng OpenSSL và SSH mật khẩu) có thể kết nối tới db-01:5432 và đọc/ghi toàn bộ CSDL như superuser postgres, không cần khai thác gì thêm. Hậu quả là lộ/sửa/xoá dữ liệu confidential và chiếm quyền máy chủ CSDL qua COPY/extension.",
+          "attack_techniques": [
+            "T1078",
+            "T1213"
+          ],
+          "affected_assets": [
+            "db-01",
+            "web-01"
+          ],
+          "recommendation": "Với máy CSDL nội bộ giữ dữ liệu confidential: thay trust bằng scram-sha-256 cho dải 10.10.10.0/24 (hoặc giới hạn tới đúng IP của web-01), đặt mật khẩu cho mọi role, và chỉ cho phép role ứng dụng có quyền tối thiểu.",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "postgres.hba_trust_entries",
+            "openvas:OV-1.0.145872",
+            "openvas:OV-1.0.103798"
+          ],
+          "compliance": [
+            "ISO27001:A.8.5",
+            "ISO27001:A.8.3",
+            "PCIDSS:8.3.1",
+            "PCIDSS:7.2.2"
+          ]
+        },
+        {
+          "finding_id": "db-01:NET-001",
+          "likelihood": 3,
+          "impact": 4,
+          "band": "high",
+          "adjustment": "raise",
+          "justification": "PostgreSQL lắng nghe 0.0.0.0:5432 và [::]:5432 thay vì chỉ IP cần thiết. Ufw và nftables đang chặn chiều vào mặc định, và policy chỉ cho web-01 và các máy quản trị tới cổng 5432, nên mức phơi nhiễm thực tế thấp hơn bề mặt. Nâng lên vì chính trust auth (DB-001) biến bề mặt này thành đường đi trực tiếp vào dữ liệu confidential.",
+          "explanation": "Nếu tường lửa bị sai cấu hình hoặc máy trong cùng dải bị chiếm, cổng 5432 trên mọi interface sẵn sàng nhận kết nối. Kết hợp với trust auth, đây là đường vào trực tiếp.",
+          "attack_techniques": [
+            "T1046",
+            "T1210"
+          ],
+          "affected_assets": [
+            "db-01"
+          ],
+          "recommendation": "Với CSDL nội bộ: đặt listen_addresses về IP nội bộ của db-01 (hoặc localhost cộng IP app) và giữ ufw/nftables chỉ cho phép 5432 từ web-01.",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "postgres.listen_addresses",
+            "network.db_ports_on_all_interfaces"
+          ],
+          "compliance": [
+            "ISO27001:A.8.20",
+            "ISO27001:A.8.22",
+            "PCIDSS:1.3.1",
+            "PCIDSS:2.2.4"
+          ]
+        },
+        {
+          "finding_id": "db-01:SVC-001",
+          "likelihood": 2,
+          "impact": 4,
+          "band": "medium",
+          "adjustment": "lower",
+          "justification": "Gói inetutils-telnetd được cài nhưng policy_reach chỉ cho auditor và tools-01 tới được cổng 23, và không có dịch vụ telnet nào được ghi nhận lắng nghe trên db-01 (listening chỉ có 22, 5432 và DNS cục bộ). Rủi ro là gói cài sẵn chứ chưa có dịch vụ đang chạy, nên hạ từ 12 xuống mức trung bình.",
+          "explanation": "Gói telnetd tồn tại nhưng chưa phơi ra mạng; nếu sau này được kích hoạt, thông tin đăng nhập sẽ đi dạng rõ trong dải nội bộ, nơi có CSDL confidential.",
+          "attack_techniques": [
+            "T1040"
+          ],
+          "affected_assets": [
+            "db-01"
+          ],
+          "recommendation": "Gỡ gói inetutils-telnetd khỏi máy CSDL; máy này chỉ cần SSH qua jump-01.",
+          "source_agreement": "single_source",
+          "evidence_refs": [
+            "services.insecure_present",
+            "network.listening"
+          ],
+          "compliance": [
+            "ISO27001:A.8.21",
+            "ISO27001:A.8.24",
+            "PCIDSS:2.2.5",
+            "PCIDSS:2.2.7"
+          ]
+        },
+        {
+          "finding_id": "db-01:SSH-002",
+          "likelihood": 2,
+          "impact": 4,
+          "band": "medium",
+          "adjustment": "keep",
+          "justification": "SSH cho phép mật khẩu. Policy chỉ cho jump-01, auditor và tools-01 tới cổng 22 (không lộ Internet), nên khả năng dò mật khẩu thấp. Giữ mức trung bình như tầng 1. Wazuh cũng báo FAIL WZ-35690 (nullok) cho nhóm xác thực PAM, liên quan.",
+          "explanation": "Nếu jump-01 bị chiếm, kẻ tấn công có thể dò mật khẩu SSH tới db-01 để lấy quyền trên CSDL confidential.",
+          "attack_techniques": [
+            "T1110.001",
+            "T1021.004"
+          ],
+          "affected_assets": [
+            "db-01",
+            "jump-01"
+          ],
+          "recommendation": "Tắt PasswordAuthentication và KbdInteractiveAuthentication, chỉ dùng khoá từ jump-01; đồng thời xử lý nullok (WZ-35690).",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "sshd.passwordauthentication"
+          ],
+          "compliance": [
+            "ISO27001:A.8.5",
+            "PCIDSS:8.3.1"
+          ]
+        },
+        {
+          "finding_id": "db-01:SSH-005",
+          "likelihood": 1,
+          "impact": 3,
+          "band": "low",
+          "adjustment": "keep",
+          "justification": "X11Forwarding bật trên máy CSDL, không có ngữ cảnh khai thác trực tiếp. Giữ mức thấp.",
+          "explanation": "Chuyển tiếp X11 có thể bị lợi dụng khi đã có phiên SSH của người dùng, mức rủi ro nhỏ với máy CSDL.",
+          "attack_techniques": [
+            "T1021.004"
+          ],
+          "affected_assets": [
+            "db-01"
+          ],
+          "recommendation": "Đặt X11Forwarding no trong sshd_config.",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "lynis:SSH-7408"
+          ],
+          "compliance": []
+        }
+      ],
+      "other_source_issues": [
+        {
+          "source": "openvas",
+          "test_id": "OV-1.0.145872",
+          "assessment": "Xác nhận DB-001 (trust auth), mức critical, CVSS 10.0. Không có CVE, là lỗi cấu hình.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35690",
+          "assessment": "pam_unix có nullok: cho phép tài khoản mật khẩu trống. Trên CSDL confidential, rủi ro đáng kể khi kết hợp với SSH mật khẩu.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35659",
+          "assessment": "PermitRootLogin chưa tắt. Cần sửa cùng SSH-002 để không đăng nhập root qua mật khẩu.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35624",
+          "assessment": "ufw default deny chưa được cấu hình theo CIS dù nftables chặn chiều vào. Tuy nhiên tường lửa thực tế đang hoạt động, nên rủi ro thực tế thấp hơn điểm CIS.",
+          "relevance": "medium"
+        },
+        {
+          "source": "openvas",
+          "test_id": "OV-1.0.105610",
+          "assessment": "SSH hỗ trợ MAC yếu, chỉ máy nội bộ tới được. Mức thấp.",
+          "relevance": "low"
+        }
+      ]
+    },
+    "web-01": {
+      "host": "web-01",
+      "findings": [
+        {
+          "finding_id": "web-01:PKG-001",
+          "likelihood": 5,
+          "impact": 3,
+          "band": "critical",
+          "adjustment": "raise",
+          "justification": "openssl và libssl3t64 chưa vá (3.0.13-0ubuntu3 → 3.0.13-0ubuntu3.18). OpenVAS OV-1.1.12.2026.8155.1 (CVSS 9.8, qod 97, 7 CVE) xác nhận lỗ hổng này. web-01 là máy lộ ra Internet nên likelihood lên 5. Giữ impact 3 vì máy chỉ phục vụ web công khai, nhưng là cửa vào của toàn bộ chuỗi.",
+          "explanation": "OpenSSL trên nginx/TLS có lỗ hổng bộ nhớ (CVE-2026-28387/28388/28389/28390 gây crash hoặc có thể thực thi mã, tùy trường hợp). Kẻ tấn công từ Internet qua F1 (443) có thể khai thác để chiếm web-01 và từ đó dùng lại chuỗi kết nối tới db-01 qua F2.",
+          "attack_techniques": [
+            "T1190",
+            "T1068"
+          ],
+          "affected_assets": [
+            "web-01",
+            "db-01"
+          ],
+          "recommendation": "Cài ngay bản openssl ≥3.0.13-0ubuntu3.18 và khởi động lại nginx và các tiến trình dùng libssl. Với máy web công khai, bật unattended-upgrades cho bản security.",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "openvas:OV-1.1.12.2026.8155.1",
+            "packages.security_upgradable"
+          ],
+          "compliance": [
+            "ISO27001:A.8.8",
+            "PCIDSS:6.3.3"
+          ]
+        },
+        {
+          "finding_id": "web-01:SSH-002",
+          "likelihood": 4,
+          "impact": 3,
+          "band": "high",
+          "adjustment": "keep",
+          "justification": "SSH trên web-01 chấp nhận mật khẩu (passwordauthentication=yes). Policy chỉ cho jump-01, auditor, tools-01 tới cổng 22, nhưng web-01 là máy công khai và đã có nền tảng nếu bị chiếm thì được dùng làm bàn đạp. Giữ high (12) theo likelihood 4 do máy công khai.",
+          "explanation": "Mật khẩu SSH trên máy web công khai mở đường dò mật khẩu cho tài khoản ops/vu; khi đã vào được, kẻ tấn công có bàn đạp ngay trong vùng DMZ, có F2 tới db-01.",
+          "attack_techniques": [
+            "T1110.001",
+            "T1021.004"
+          ],
+          "affected_assets": [
+            "web-01",
+            "db-01"
+          ],
+          "recommendation": "Tắt PasswordAuthentication, chỉ cho khoá SSH từ jump-01 (F3). Trên máy web, cân nhắc bỏ hẳn SSH từ Internet và chỉ mở 22 cho jump-01.",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "sshd.passwordauthentication"
+          ],
+          "compliance": [
+            "ISO27001:A.8.5",
+            "PCIDSS:8.3.1"
+          ]
+        },
+        {
+          "finding_id": "web-01:SSH-005",
+          "likelihood": 2,
+          "impact": 1,
+          "band": "low",
+          "adjustment": "lower",
+          "justification": "X11Forwarding trên máy web công khai. Không đáng kể với máy web.",
+          "explanation": "X11 forwarding bật không tạo đường vào riêng nào; chỉ là bề mặt cấu hình.",
+          "attack_techniques": [
+            "T1021.004"
+          ],
+          "affected_assets": [
+            "web-01"
+          ],
+          "recommendation": "Đặt X11Forwarding no.",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "lynis:SSH-7408"
+          ],
+          "compliance": []
+        },
+        {
+          "finding_id": "web-01:WEB-001",
+          "likelihood": 3,
+          "impact": 1,
+          "band": "low",
+          "adjustment": "keep",
+          "justification": "Nginx lộ phiên bản trong header/trang lỗi. Thông tin phụ giúp kẻ tấn công chọn exploit, nhưng không tự gây hại.",
+          "explanation": "Tiết lộ phiên bản nginx giúp thu hẹp tập CVE cần thử, mức độ thấp.",
+          "attack_techniques": [
+            "T1190"
+          ],
+          "affected_assets": [
+            "web-01"
+          ],
+          "recommendation": "Đặt server_tokens off trong nginx.conf.",
+          "source_agreement": "single_source",
+          "evidence_refs": [
+            "web.nginx_version_exposed"
+          ],
+          "compliance": []
+        }
+      ],
+      "other_source_issues": [
+        {
+          "source": "lynis",
+          "test_id": "HTTP-6710",
+          "assessment": "Website chỉ phục vụ HTTP (80), không có HTTPS. Với máy công khai có F1 từ Internet, lưu lượng đăng nhập/cộng tác có thể bị nghe lén. Mức cao.",
+          "relevance": "high"
+        },
+        {
+          "source": "lynis",
+          "test_id": "SSH-7408",
+          "assessment": "PermitRootLogin chỉ cho lệnh bắt buộc (forced-commands-only), không phải no. Không đăng nhập root bằng mật khẩu, nhưng nên chỉnh về no.",
+          "relevance": "medium"
+        },
+        {
+          "source": "openvas",
+          "test_id": "OV-1.1.12.2026.7980.1",
+          "assessment": "openssl USN-7980-1 (CVSS 7.5, 12 CVE) và các USN openssl khác (7.5, 5.0) cùng khắc phục bằng gói cập nhật openssl ở trên. Chúng nằm cùng gói nên cùng một lần vá.",
+          "relevance": "high"
+        },
+        {
+          "source": "openvas",
+          "test_id": "OV-1.1.12.2026.8847.1",
+          "assessment": "openssl USN-8847-1 (5.0, 11 CVE) và các USN openssl trung bình khác. Không phải khai thác trực tiếp qua 80/443 nhưng khắc phục bằng cùng gói.",
+          "relevance": "medium"
+        },
+        {
+          "source": "openvas",
+          "test_id": "OV-1.0.104247",
+          "assessment": "Lỗ MMIO Stale Data (CVE 2022); cần cập nhật kernel/microcode. Mức trung bình, không liên quan trực tiếp tới dich vụ web.",
+          "relevance": "low"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35624",
+          "assessment": "UFW đang tắt và không có chain input drop nào: máy công khai không có tường lửa host. Nhóm này cần bật và cho phép 22 từ jump-01, 80/443 từ Internet, 5432 đi ra db-01 (đây là rủi ro cao vì máy công khai không lọc gì).",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35540",
+          "assessment": "Chưa đặt mật khẩu GRUB. Ngoài chuỗi trực tiếp, có độ trễ khi kẻ tấn công đã có quyền truy cập vật lý/console.",
+          "relevance": "low"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35536",
+          "assessment": "AppArmor chưa được cài. AppArmor sẽ là lớp bảo vệ quan trọng cho web server khi tiến trình nginx bị chiếm; đáng ưu tiên trong hạn 3 tháng.",
+          "relevance": "medium"
+        }
+      ]
+    },
+    "jump-01": {
+      "host": "jump-01",
+      "findings": [
+        {
+          "finding_id": "jump-01:SSH-002",
+          "likelihood": 4,
+          "impact": 4,
+          "band": "critical",
+          "adjustment": "raise",
+          "justification": "Máy bastion cho phép mật khẩu SSH và lộ ra Internet qua F5 (22). Đây là cửa vào duy nhất của quản trị, nên likelihood dò mật khẩu là cao hơn tầng 1. Impact 4 vì bastion là cửa tới toàn bộ máy quản trị (web-01, db-01).",
+          "explanation": "Kẻ tấn công từ Internet có thể dò mật khẩu tài khoản ops/vu/olddev qua 22. Khi vào được bastion, kẻ tấn công đứng sau F3 vào web-01, db-01, và vì ops có sudo NOPASSWD ALL, tự leo lên root trên bastion.",
+          "attack_techniques": [
+            "T1110.001",
+            "T1110.003",
+            "T1021.004"
+          ],
+          "affected_assets": [
+            "jump-01",
+            "web-01",
+            "db-01"
+          ],
+          "recommendation": "Tắt PasswordAuthentication và KbdInteractive, chỉ khoá SSH; cân nhắc giới hạn 22 chỉ từ IP quản trị hoặc VPN, bật MFA cho bastion (phù hợp bastion lộ Internet).",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "sshd.passwordauthentication"
+          ],
+          "compliance": [
+            "ISO27001:A.8.5",
+            "PCIDSS:8.3.1"
+          ]
+        },
+        {
+          "finding_id": "jump-01:ACC-001",
+          "likelihood": 3,
+          "impact": 3,
+          "band": "medium",
+          "adjustment": "keep",
+          "justification": "olddev chưa từng đăng nhập, mật khẩu còn hiệu lực, password.minlen=6 và không có pwquality, nên mật khẩu dễ đoán. Tài khoản này là điểm vào ít bị theo dõi trên máy bastion lộ Internet.",
+          "explanation": "Nếu dò được mật khẩu olddev qua SSH từ Internet (SSH-002), kẻ tấn công có một tài khoản không ai theo dõi để vào bastion. Thêm: olddev còn trong nhóm interactive, không có hạn sử dụng.",
+          "attack_techniques": [
+            "T1078.003"
+          ],
+          "affected_assets": [
+            "jump-01"
+          ],
+          "recommendation": "Khoá hoặc xóa olddev (usermod -L, chage -E 0), rà soát vu/ops; đặt hạn sử dụng mật khẩu và minlen ≥12.",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "accounts.dormant_unlocked",
+            "password.minlen"
+          ],
+          "compliance": [
+            "ISO27001:A.5.18",
+            "PCIDSS:8.2.6"
+          ]
+        },
+        {
+          "finding_id": "jump-01:SSH-005",
+          "likelihood": 2,
+          "impact": 2,
+          "band": "low",
+          "adjustment": "keep",
+          "justification": "X11Forwarding bật trên bastion. Không đáng kể nhưng bastion phục vụ nhiều phiên quản trị nên nên tắt.",
+          "explanation": "X11 forwarding có thể bị lợi dụng khi có phiên quản trị của người khác, mức thấp.",
+          "attack_techniques": [
+            "T1021.004"
+          ],
+          "affected_assets": [
+            "jump-01"
+          ],
+          "recommendation": "Đặt X11Forwarding no.",
+          "source_agreement": "confirmed",
+          "evidence_refs": [
+            "lynis:SSH-7408"
+          ],
+          "compliance": []
+        }
+      ],
+      "other_source_issues": [
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35665",
+          "assessment": "Wazuh báo PASS (passed) nhưng PRIV-001 (Auditor) đã hiệu chỉnh thành FAIL: /etc/sudoers.d/ops có 'ops ALL=(ALL) NOPASSWD: ALL', bằng chứng từ bộ thu thập trực tiếp, nên tin kết quả của Auditor. Đây là lỗi nghiêm trọng vì bastion là điểm vào, và ops có quyền root không cần mật khẩu. Ghi source_agreement=conflict cho PRIV-001.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35659",
+          "assessment": "PermitRootLogin chưa tắt trên bastion; làm tăng rủi ro khi kết hợp với SSH mật khẩu lộ Internet.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35690",
+          "assessment": "pam_unix có nullok, cho phép tài khoản mật khẩu rỗng trên bastion lộ Internet. Nghiêm trọng, cần sửa cùng SSH-002.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35624",
+          "assessment": "ufw default deny chưa được đặt theo CIS. Bastion lộ 22 ra Internet cần lọc chặt nguồn.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-35664",
+          "assessment": "Thiếu file log sudo: không có dấu vết các lệnh sudo của ops (NOPASSWD). Làm mờ khả năng điều tra khi tài khoản ops bị lạm dụng.",
+          "relevance": "medium"
+        },
+        {
+          "source": "openvas",
+          "test_id": "OV-1.0.104247",
+          "assessment": "Lỗ MMIO Stale Data trên kernel, mức trung bình, không liên quan trực tiếp tới SSH.",
+          "relevance": "low"
+        }
+      ]
+    },
+    "ws-01": {
+      "host": "ws-01",
+      "findings": [
+        {
+          "finding_id": "ws-01:WIN-005",
+          "likelihood": 2,
+          "impact": 3,
+          "band": "medium",
+          "adjustment": "keep",
+          "justification": "Tài khoản helpdesk nằm trong nhóm Administrators nhưng không nằm trong danh sách phê duyệt. Máy ws-01 là máy trạm nội bộ, không lộ Internet, nên likelihood giữ 2. Impact 3 vì chỉ là máy cá nhân IT nhưng là nơi SSH quản trị tới jump-01 (F7), nên chiếm được là biến thành bước vào quản trị.",
+          "explanation": "Tài khoản helpdesk có quyền quản trị cục bộ ngoài danh sách phê duyệt. Nếu mật khẩu yếu hoặc dùng chung, kẻ tấn công ngoài hoặc nhân viên bị lừa có toàn quyền trên ws-01 và có thể lấy thông tin xác thực dùng cho F7 tới jump-01.",
+          "attack_techniques": [
+            "T1078.003",
+            "T1098"
+          ],
+          "affected_assets": [
+            "ws-01",
+            "jump-01"
+          ],
+          "recommendation": "Gỡ helpdesk khỏi nhóm Administrators hoặc vô hiệu hóa nếu không dùng; nếu cần, thêm vào policy.windows_approved_admins sau khi có phê duyệt. Kiểm tra SSH tới jump-01 không dùng thông tin xác thực của helpdesk.",
+          "source_agreement": "single_source",
+          "evidence_refs": [
+            "win.accounts.unapproved_admins"
+          ],
+          "compliance": [
+            "ISO27001:A.8.2",
+            "ISO27001:A.5.18",
+            "PCIDSS:7.2.2"
+          ]
+        }
+      ],
+      "other_source_issues": [
+        {
+          "source": "wazuh",
+          "test_id": "WZ-15684",
+          "assessment": "SMBv1 server bật (win.smb.smb1_enabled=True, Wazuh báo PASS do chỉ đọc khóa GPO). Auditor đã hiệu chỉnh thành FAIL qua WIN-001: tin bằng chứng của Auditor. SMBv1 là lỗi nghiêm trọng (EternalBlue-type), mức cao dù máy nội bộ. source_agreement=conflict.",
+          "relevance": "high"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-15846",
+          "assessment": "RDP chưa ép SSL (CISW-380). Không liên quan trực tiếp vì ws-01 không bị lộ ra mạng, nhưng cần sửa cùng WIN-003 (NLA).",
+          "relevance": "medium"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-15847",
+          "assessment": "RDP không bật NLA (WIN-003, adjusted). Wazuh báo PASS do chỉ đọc GPO; Auditor đọc trực tiếp UserAuthentication=0, nên tin Auditor. source_agreement=conflict.",
+          "relevance": "medium"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-15897",
+          "assessment": "NTLM outgoing chưa được giám sát: có rủi ro rò rỉ hash NTLM khi kết nối tới máy ngoài. Mức trung bình.",
+          "relevance": "medium"
+        },
+        {
+          "source": "wazuh",
+          "test_id": "WZ-15915",
+          "assessment": "Cho phép delegation credentials không xuất khẩu (CredSSP/RDP). Trung bình, cần xem xét khi kết hợp RDP.",
+          "relevance": "medium"
+        },
+        {
+          "source": "openvas",
+          "test_id": "OV-1.0.117274",
+          "assessment": "TLS 1.0/1.1 bật trên RDP 3389: giao thức cũ yếu, mức trung bình. Khớp với NLA/SSL bị tắt.",
+          "relevance": "medium"
+        },
+        {
+          "source": "openvas",
+          "test_id": "OV-1.0.140151",
+          "assessment": "SMBv1 bật (active check, qod 80). Xác nhận WZ-15684 và WIN-001. source_agreement=confirmed cho WIN-001 nếu gắn.",
+          "relevance": "high"
+        },
+        {
+          "source": "openvas",
+          "test_id": "OV-1.0.10736",
+          "assessment": "DCE/RPC/MSRPC enumeration, mức trung bình. Thông tin dùng cho do thám, không phải lỗi trực tiếp.",
+          "relevance": "medium"
+        }
+      ]
+    }
+  },
+  "chains": [
+    {
+      "id": "CH-1",
+      "name": "Từ Internet qua web-01 vào CSDL db-01",
+      "entry_point": "internet",
+      "target": "db-01",
+      "steps": [
+        {
+          "host": "web-01",
+          "finding_ids": [
+            "web-01:PKG-001",
+            "web-01:SSH-002"
+          ],
+          "technique": "T1190",
+          "explanation": "Lỗ hổng OpenSSL (CVSS 9.8, OV-1.1.12.2026.8155.1) trên web-01 lộ ra Internet qua F1 (443), hoặc dò mật khẩu SSH nếu SSH bị bật từ ngoài."
+        },
+        {
+          "host": "db-01",
+          "finding_ids": [
+            "db-01:DB-001",
+            "db-01:NET-001"
+          ],
+          "technique": "T1078",
+          "via_flow": "F2",
+          "explanation": "Từ web-01 đã chiếm, kết nối tới db-01:5432 qua F2. pg_hba cho phép trust trong 10.10.10.0/24 nên đăng nhập được với role postgres mà không cần mật khẩu; cổng lắng nghe 0.0.0.0."
+        }
+      ],
+      "likelihood": 4,
+      "impact": 5,
+      "band": "critical",
+      "narrative": "Web-01 là điểm vào công khai; chỉ cần khai thác OpenSSL (chưa vá) là kẻ tấn công có shell trong DMZ. Từ đó, luồng F2 được phép đi thẳng tới PostgreSQL, và cấu hình trust khiến CSDL confidential mở hoàn toàn. Host firewall trên web-01 đang tắt nên không có lớp chặn nào giữa web-01 và phần còn lại.",
+      "break_points": [
+        "db-01:DB-001",
+        "web-01:PKG-001",
+        "db-01:NET-001"
+      ]
+    },
+    {
+      "id": "CH-2",
+      "name": "Từ Internet qua bastion jump-01 leo thang rồi di chuyển ngang",
+      "entry_point": "internet",
+      "target": "db-01",
+      "steps": [
+        {
+          "host": "jump-01",
+          "finding_ids": [
+            "jump-01:SSH-002",
+            "jump-01:ACC-001"
+          ],
+          "technique": "T1110.001",
+          "via_flow": "F5",
+          "explanation": "Bastion nhận SSH từ Internet (F5) và chấp nhận mật khẩu. Dò mật khẩu tài khoản ít theo dõi như olddev (chưa từng đăng nhập, mật khẩu còn hiệu lực, minlen 6)."
+        },
+        {
+          "host": "jump-01",
+          "finding_ids": [
+            "jump-01:WZ-35665"
+          ],
+          "technique": "T1548.003",
+          "explanation": "Tài khoản ops có sudo NOPASSWD ALL (PRIV-001 xác nhận). Chiếm được ops thì đạt root ngay, không cần mật khẩu thứ hai."
+        },
+        {
+          "host": "db-01",
+          "finding_ids": [
+            "db-01:SSH-002",
+            "db-01:DB-001"
+          ],
+          "technique": "T1021.004",
+          "via_flow": "F3",
+          "explanation": "Từ bastion đã root, SSH tới web-01/db-01 qua F3 (22). Trên db-01, dùng trust auth của PostgreSQL để đọc CSDL confidential."
+        }
+      ],
+      "likelihood": 3,
+      "impact": 5,
+      "band": "critical",
+      "narrative": "Bastion là điểm vào quản trị đặt trên Internet, vừa cho mật khẩu vừa có sudo NOPASSWD cho ops. Đây là đường tắt nhanh nhất để thành root và di chuyển đến mọi máy quản trị. Từ đó, kẻ tấn công có thể dùng khoá/SSH để vào db-01 và khai thác trust auth.",
+      "break_points": [
+        "jump-01:SSH-002",
+        "jump-01:WZ-35665",
+        "db-01:DB-001"
+      ]
+    },
+    {
+      "id": "CH-3",
+      "name": "Từ máy trạm IT qua jump-01 (di chuyển ngang nội bộ)",
+      "entry_point": "ws-01",
+      "target": "jump-01",
+      "steps": [
+        {
+          "host": "ws-01",
+          "finding_ids": [
+            "ws-01:WIN-005"
+          ],
+          "technique": "T1078.003",
+          "explanation": "Tài khoản helpdesk là quản trị viên cục bộ ngoài danh sách phê duyệt; chiếm được thì có toàn quyền ws-01."
+        },
+        {
+          "host": "jump-01",
+          "finding_ids": [
+            "jump-01:SSH-002"
+          ],
+          "technique": "T1021.004",
+          "via_flow": "F7",
+          "explanation": "Từ ws-01 đã chiếm, dùng SSH qua F7 tới jump-01 bằng thông tin xác thực của nhân viên IT để đến bastion."
+        }
+      ],
+      "likelihood": 2,
+      "impact": 4,
+      "band": "medium",
+      "narrative": "Máy trạm IT là nơi tin cậy tương đối để SSH vào bastion. Nếu helpdesk bị chiếm, kẻ tấn công có đường đi tới bastion và tiếp tục sang chuỗi CH-2. Đây là chuỗi phụ thuộc vào một tài khoản có quyền quá mức.",
+      "break_points": [
+        "ws-01:WIN-005",
+        "jump-01:SSH-002"
+      ]
+    }
+  ],
+  "top_priorities": [
+    "db-01:DB-001",
+    "jump-01:WZ-35665",
+    "web-01:PKG-001",
+    "jump-01:SSH-002",
+    "web-01:SSH-002",
+    "db-01:NET-001",
+    "ws-01:WIN-005",
+    "db-01:SSH-002",
+    "jump-01:ACC-001",
+    "db-01:SVC-001",
+    "web-01:WEB-001",
+    "db-01:SSH-005",
+    "web-01:SSH-005",
+    "jump-01:SSH-005",
+    "openvas:OV-1.1.12.2026.7980.1",
+    "wazuh:WZ-35624",
+    "wazuh:WZ-35690",
+    "wazuh:WZ-35659",
+    "wazuh:WZ-35664",
+    "wazuh:WZ-35536",
+    "wazuh:WZ-15684"
+  ],
+  "roadmap": [
+    {
+      "phase": "immediate",
+      "title": "Cắt đứt CH-1 và CH-2: CSDL trust auth, NOPASSWD sudo và SSH mật khẩu trên bastion",
+      "finding_ids": [
+        "db-01:DB-001",
+        "db-01:NET-001",
+        "jump-01:WZ-35665",
+        "jump-01:SSH-002",
+        "web-01:PKG-001",
+        "web-01:SSH-002"
+      ],
+      "actions": [
+        "Thay trust bằng scram-sha-256 cho 10.10.10.0/24 và đặt mật khẩu cho mọi role PostgreSQL; reload pg_hba.",
+        "Đặt listen_addresses về IP nội bộ của db-01 và giới hạn 5432 chỉ cho web-01 bằng ufw/nftables.",
+        "Xóa dòng NOPASSWD trong /etc/sudoers.d/ops (dùng visudo) và kiểm tra lại toàn bộ sudoers.",
+        "Tắt PasswordAuthentication/KbdInteractive trên jump-01; kiểm tra và thu hồi khoá/truy cập đáng ngờ trước đó.",
+        "Vá openssl ≥3.0.13-0ubuntu3.18 trên web-01 và khởi động lại nginx; bật lại ufw trên web-01 với chặn mặc định."
+      ],
+      "rationale": "Đây là các điểm cắt trực tiếp của hai chuỗi có khả năng chiếm CSDL confidential; chỉ cần vài thay đổi cấu hình nhưng loại bỏ được đường từ Internet tới dữ liệu."
+    },
+    {
+      "phase": "immediate",
+      "title": "Vô hiệu hoá tài khoản bị dò và helpdesk không được phê duyệt",
+      "finding_ids": [
+        "jump-01:ACC-001",
+        "ws-01:WIN-005"
+      ],
+      "actions": [
+        "Khoá hoặc xóa olddev trên jump-01; đặt hạn sử dụng mật khẩu cho vu/ops.",
+        "Gỡ helpdesk khỏi nhóm Administrators trên ws-01 hoặc vô hiệu hóa; rà soát thông tin xác thực helpdesk đã dùng SSH tới jump-01."
+      ],
+      "rationale": "Hai tài khoản này là bước đầu của CH-2 và CH-3; xử lý ngay với chi phí thấp."
+    },
+    {
+      "phase": "short_term",
+      "title": "Củng cố CSDL, SSH và bastion trong 2 tuần",
+      "finding_ids": [
+        "db-01:SSH-002",
+        "db-01:SVC-001",
+        "db-01:SSH-005",
+        "web-01:SSH-005",
+        "jump-01:SSH-005",
+        "web-01:WEB-001",
+        "jump-01:WZ-35659",
+        "wazuh:WZ-35690",
+        "wazuh:WZ-35624",
+        "wazuh:WZ-35664",
+        "lynis:HTTP-6710"
+      ],
+      "actions": [
+        "Gỡ inetutils-telnetd khỏi db-01; tắt PermitRootLogin và nullok trên jump-01/db-01.",
+        "Đặt ufw default deny trên db-01, jump-01 và web-01; chỉ mở các cổng theo network_policy (22 từ jump-01, 80/443 từ Internet, 5432 từ web-01).",
+        "Bật HTTPS cho nginx trên web-01 và server_tokens off.",
+        "Bật log sudo (sudo log file) trên jump-01; xem xét gửi log về tools-01.",
+        "Đặt X11Forwarding no trên mọi SSH server."
+      ],
+      "rationale": "Các lỗi này làm giảm bề mặt tấn công và tăng khả năng điều tra, nhưng không đứng ngay trên chuỗi nghiêm trọng nhất."
+    },
+    {
+      "phase": "short_term",
+      "title": "Quản trị ws-01 và NTLM/RDP",
+      "finding_ids": [
+        "wazuh:WZ-15684",
+        "wazuh:WZ-15846",
+        "wazuh:WZ-15847",
+        "wazuh:WZ-15897"
+      ],
+      "actions": [
+        "Tắt SMBv1 server và client driver (WIN-001) trên ws-01.",
+        "Bật NLA và yêu cầu SSL cho RDP, hoặc tắt RDP nếu không dùng.",
+        "Bật audit NTLM outgoing."
+      ],
+      "rationale": "SMBv1 là lỗ hổng có khai thác công khai; đưa lên short_term vì ws-01 chỉ là máy trạm nội bộ."
+    },
+    {
+      "phase": "medium_term",
+      "title": "Hardening nền tảng theo CIS và cải thiện quản lý vá",
+      "finding_ids": [
+        "web-01:WZ-35536",
+        "web-01:WZ-35540",
+        "web-01:WZ-35543",
+        "web-01:WZ-35573",
+        "jump-01:WZ-35665",
+        "db-01:WZ-35659",
+        "wazuh:WZ-35536",
+        "wazuh:WZ-35540",
+        "wazuh:WZ-35543",
+        "wazuh:WZ-35573",
+        "wazuh:WZ-35600",
+        "wazuh:WZ-35601",
+        "wazuh:WZ-35604",
+        "wazuh:WZ-35605",
+        "wazuh:WZ-35606",
+        "wazuh:WZ-35637"
+      ],
+      "actions": [
+        "Cài AppArmor và bật trên web-01 và các máy Ubuntu.",
+        "Đặt mật khẩu GRUB và giới hạn core dump.",
+        "Gỡ rsync nếu không dùng; giới hạn crontab/at; vô hiệu hoá module dccp/tipc/rds.",
+        "Bật unattended-upgrades cho bản vá bảo mật; mục tiêu đạt CIS L1 như golden-01."
+      ],
+      "rationale": "Các mục CIS này làm tăng lớp phòng thủ chiều sâu, nhưng không đứng ngay trên chuỗi tấn công đã xác nhận."
+    }
+  ],
+  "compliance_catalog": "0.1-draft",
+  "summary": "Đợt audit 20261207T071333Z-0d5f cho thấy đường tấn công nghiêm trọng nhất là từ Internet vào web-01 (chưa vá OpenSSL CVSS 9.8, tường lửa host đang tắt) rồi sang CSDL db-01, nơi pg_hba đặt trust cho cả dải 10.10.10.0/24 và PostgreSQL lắng nghe trên mọi interface, cho phép đăng nhập superuser không cần mật khẩu tới dữ liệu confidential. Song song, bastion jump-01 lộ SSH mật khẩu ra Internet và có sudo NOPASSWD cho tài khoản ops, tạo đường tắt từ Internet thành root và di chuyển tới các máy quản trị. Điểm cần xử lý ngay là cấu hình PostgreSQL, sudo NOPASSWD, SSH mật khẩu trên bastion và bản vá openssl. Các việc này là thay đổi cấu hình nhỏ nhưng cắt được cả hai chuỗi nghiêm trọng. Tiếp theo là vô hiệu hoá các tài khoản ít theo dõi (olddev, helpdesk) và bật lại tường lửa trên web-01 cùng db-01. Phần còn lại là củng cố CIS và các lỗi mức trung bình, theo lộ trình ba giai đoạn. Điểm CIS trung bình của máy Linux khoảng 50-54%, còn Windows ws-01 chỉ 27%, nên cần một đợt hardening có hệ thống dài hạn.",
+  "warnings": [
+    "findings[0] (web-01:PKG-001): band 'high' không khớp L×I=15, đã chuẩn hoá thành 'critical'",
+    "findings[2] (web-01:SSH-005): adjustment 'keep' không khớp điểm 2 so với tầng 1 3, đã chuẩn hoá thành 'lower'",
+    "findings[0] (jump-01:SSH-002): band 'high' không khớp L×I=16, đã chuẩn hoá thành 'critical'",
+    "chains[2] (CH-3): band 'high' không khớp L×I=8, đã chuẩn hoá thành 'medium'"
+  ],
+  "strategy": "react_noverify",
+  "verifier_errors_ignored": {
+    "count": 27,
+    "items": [
+      {
+        "step": 9,
+        "host": "db-01",
+        "errors": [
+          "findings[4] (db-01:SSH-005): thiếu liên kết tuân thủ (compliance); xem compliance_suggested của get_finding"
+        ]
+      },
+      {
+        "step": 10,
+        "host": "web-01",
+        "errors": [
+          "findings[2] (web-01:SSH-005): thiếu liên kết tuân thủ (compliance); xem compliance_suggested của get_finding",
+          "findings[3] (web-01:WEB-001): thiếu liên kết tuân thủ (compliance); xem compliance_suggested của get_finding",
+          "web-01: CIS (Wazuh SCA) là chuẩn chính - phải đánh giá trong other_source_issues (source='wazuh', test_id='WZ-...') mọi lỗi CIS trong cis_priority của máy này, còn thiếu ['WZ-35537', 'WZ-35543', 'WZ-35573', 'WZ-35600', 'WZ-35601', 'WZ-35604', 'WZ-35605', 'WZ-35606']"
+        ]
+      },
+      {
+        "step": 11,
+        "host": "jump-01",
+        "errors": [
+          "findings[2] (jump-01:SSH-005): thiếu liên kết tuân thủ (compliance); xem compliance_suggested của get_finding"
+        ]
+      },
+      {
+        "step": 13,
+        "host": "_final",
+        "errors": [
+          "Chưa nộp đánh giá cho máy: ['golden-01'] (gọi submit_host_assessment trước)",
+          "chains[0] (CH-1).steps[0]: chuyển từ internet sang web-01 nhưng không nêu via_flow",
+          "chains[1] (CH-2).steps[2]: luồng F3 chỉ cho phép cổng [22], nhưng db-01:DB-001 là lỗi của dịch vụ cổng [5432]: kẻ tấn công không tới được dịch vụ này qua F3. Chọn đúng luồng, hoặc bỏ phát hiện này khỏi bước (nếu nó chỉ dùng được sau khi đã vào máy thì đặt ở bước sau, không ghi via_flow)",
+          "top_priorities có mã không tồn tại: ['openvas:OV-1.1.12.2026.7980.1', 'wazuh:WZ-35624', 'wazuh:WZ-35690', 'wazuh:WZ-35659', 'wazuh:WZ-35664', 'wazuh:WZ-35536', 'wazuh:WZ-15684']",
+          "roadmap[2]: phát hiện 'wazuh:WZ-35690' không tồn tại",
+          "roadmap[2]: phát hiện 'wazuh:WZ-35624' không tồn tại",
+          "roadmap[2]: phát hiện 'wazuh:WZ-35664' không tồn tại",
+          "roadmap[2]: phát hiện 'lynis:HTTP-6710' không tồn tại",
+          "roadmap[3]: phát hiện 'wazuh:WZ-15684' không tồn tại",
+          "roadmap[3]: phát hiện 'wazuh:WZ-15846' không tồn tại",
+          "roadmap[3]: phát hiện 'wazuh:WZ-15847' không tồn tại",
+          "roadmap[3]: phát hiện 'wazuh:WZ-15897' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35536' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35540' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35543' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35573' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35600' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35601' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35604' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35605' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35606' không tồn tại",
+          "roadmap[4]: phát hiện 'wazuh:WZ-35637' không tồn tại"
+        ]
+      }
+    ]
+  }
+}

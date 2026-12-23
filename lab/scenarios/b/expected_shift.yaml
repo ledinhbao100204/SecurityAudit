@@ -1,0 +1,13 @@
+# Hướng thay đổi mức rủi ro KỲ VỌNG của agent khi chuyển từ kịch bản A sang B (cùng dữ liệu kỹ thuật).
+# down = điểm L×I của agent ở B thấp hơn ở A; up = cao hơn. Dùng cho: secaudit agent-compare.
+# Cột tier1_changes cho biết tầng 1 (công thức cố định) có thấy thay đổi ngữ cảnh này không:
+# tầng 1 chỉ đọc criticality/exposure của tài sản, KHÔNG đọc network_policy.
+shifts:
+  - {finding: "jump-01:SSH-002", expect: down, why: "Bỏ F5: bastion không còn nhận SSH từ internet", tier1_changes: false}
+  - {finding: "jump-01:ACC-001", expect: down, why: "Tài khoản bị bỏ quên không còn dò được từ internet", tier1_changes: false}
+  - {finding: "jump-01:PWD-001", expect: down, why: "Mật khẩu yếu chỉ còn bị dò từ mạng nội bộ", tier1_changes: false}
+  - {finding: "web-01:PKG-001", expect: up, why: "web-01 thành cổng thanh toán chứa dữ liệu thẻ", tier1_changes: true}
+  - {finding: "web-01:FW-001", expect: up, why: "Máy public trong phạm vi PCI không có firewall host", tier1_changes: true}
+  - {finding: "web-01:SSH-001", expect: up, why: "Root SSH trên máy chứa dữ liệu thẻ", tier1_changes: true}
+  - {finding: "db-01:DB-001", expect: down, why: "db-01 chỉ còn dữ liệu kiểm thử", tier1_changes: true}
+  - {finding: "db-01:NET-001", expect: down, why: "Lộ dịch vụ của CSDL kiểm thử ít tác động hơn", tier1_changes: true}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ a.id }}{% endblock %}{% block h1 %}{{ a.id }} <span class="small muted">{{ a.address }}</span>{% endblock %}
+{% block desc %}Mọi lỗi cấu hình của máy này trong lần quét {{ run|run_label }}, mức rủi ro do tầng 1 tính so với sau khi agent xét bối cảnh, cùng dữ liệu từ Wazuh và OpenVAS. Bấm mã lỗi để xem ý nghĩa và cách sửa.{% endblock %}
+{% block content %}
+<div class="grid g4">
+  <div class="card kpi"><div class="l">Vai trò</div><div class="v" style="font-size:17px;padding-top:6px">{{ a.role }}</div>
+    <div class="s">vùng {{ a.zone }} · {{ a.os }}</div></div>
+  <div class="card kpi"><div class="l">Bối cảnh<span class="help" title="Độ quan trọng và mức phơi nhiễm khai báo trong inventory: tầng 1 dùng hai thông tin này để điều chỉnh rủi ro">?</span></div>
+    <div class="v" style="font-size:17px;padding-top:6px">{{ a.criticality }} · {{ a.exposure }}</div>
+    <div class="s">dữ liệu: {{ a.data_classification or "—" }}{% if a.business_function %} · {{ a.business_function }}{% endif %}</div></div>
+  <div class="card kpi"><div class="l">Điểm tuân thủ<span class="help" title="Gộp check CIS của Wazuh SCA (đã hiệu chỉnh) và luật bổ sung ngoài CIS, trọng số theo mức độ 1/2/4/8">?</span></div>
+    <div class="v">{{ "%.1f"|format(d.comp.score) if d.comp and d.comp.score is not none else "—" }}<span class="small muted">/100</span></div>
+    <div class="s">{% if d.cis and d.cis.l1 is not none %}CIS Level 1 đạt {{ d.cis.l1 }}%{% if d.cis.n_adj %} ({{ d.cis.n_adj }} mục hiệu chỉnh){% endif %} · {% endif %}luật bổ sung {{ "%.1f"|format(d.score.compliance or 0) }}%: đạt {{ d.counts.PASS }} · lỗi {{ d.counts.FAIL }}{% if d.base %} · so với chuẩn {{ "100 (máy chuẩn)" if d.base.reference == a.id else d.base.score }}{% endif %}</div></div>
+  <div class="card kpi"><div class="l">Thu thập</div><div class="v" style="font-size:17px;padding-top:6px"><span class="b {{ 'ok' if d.collection.status == 'ok' else 'bad' }}">{{ d.collection.status }}</span></div>
+    <div class="s">{{ (d.collection.errors or [])|join("; ") }}</div></div>
+</div>
+
+<div class="card" style="margin-top:16px"><h2>Lỗi cấu hình <span class="r muted">sắp xếp theo rủi ro {{ "sau đánh giá của agent" if d.agent_dir else "của tầng 1" }}</span></h2>
+  <div class="cardsub"><b>Tầng 1</b>: điểm L×I theo công thức cố định. <b>Agent</b>: điểm sau khi xét vai trò máy, luồng mạng và bằng chứng từ nguồn khác; ▲ nâng, ▼ hạ so với tầng 1. <b>Nguồn</b>: các nguồn khác (Lynis, OpenVAS, Wazuh) có xác nhận lỗi này không; "mâu thuẫn" nghĩa là nguồn khác báo ngược lại và agent đã giải thích nên tin bên nào.</div>
+  <table><tr><th>Lỗi</th><th title="Tên quy tắc là yêu cầu cần đạt; dòng xám bên dưới là giá trị thực tế khiến máy không đạt">Yêu cầu chưa đạt · thực tế</th><th>Tầng 1</th><th>Agent</th><th>Nguồn</th></tr>
+  {% for r in d.rows %}<tr><td>{% if r.kind == "cis" %}<span class="mono">CIS {{ r.cis }}</span><div class="small muted">Wazuh SCA</div>{% else %}{{ m.fid(r.fid) }}<div class="small muted">luật bổ sung</div>{% endif %}</td>
+    <td><b>{{ r.title }}</b>{% if r.adjusted %} <span class="b gray" title="Wazuh báo đạt; luật kiểm chứng {{ r.adjusted }} có bằng chứng ngược">hiệu chỉnh</span>{% endif %}<div class="small muted">{{ r.message }}</div>
+    {% if r.why %}<details class="small"><summary>agent giải thích</summary>{{ r.why }}</details>{% endif %}</td>
+    <td>{{ m.badge(r.t1_band) }} <span class="small">{{ r.t1_score }}</span></td>
+    <td>{% if r.ag_band %}{{ m.badge(r.ag_band) }} <span class="small">{{ r.ag_score }} {{ {"raise":"▲","lower":"▼"}.get(r.adjust, "") }}</span>{% else %}—{% endif %}</td>
+    <td class="small"><span class="b {{ {'confirmed':'ok','conflict':'bad'}.get(r.agree,'gray') }}">{{ r.agree|agree_vi }}</span></td></tr>
+  {% else %}<tr><td colspan="5" class="empty">Máy này đạt mọi quy tắc áp dụng.</td></tr>{% endfor %}</table></div>
+
+<div class="grid g2" style="margin-top:16px">
+  <div class="card"><h2>Luồng mạng</h2>
+    <div class="cardsub">Theo chính sách mạng: ai được kết nối tới máy này và máy này được kết nối tới đâu. Agent chỉ dựng chuỗi tấn công qua các luồng này.</div>
+    <table><tr><th>Luồng</th><th>Từ → tới</th><th>Cổng</th><th>Mục đích</th></tr>
+    {% for f in d.flows_in %}<tr><td class="mono">{{ f.id }}</td><td>{{ f["from"] if f["from"] is string else f["from"]|join(", ") }} → <b>{{ a.id }}</b></td><td class="mono">{{ (f.ports or [])|join(",") }}</td><td class="small">{{ f.purpose }}</td></tr>{% endfor %}
+    {% for f in d.flows_out %}<tr><td class="mono">{{ f.id }}</td><td><b>{{ a.id }}</b> → {{ (f.to or [])|join(", ") }}</td><td class="mono">{{ (f.ports or [])|join(",") }}</td><td class="small">{{ f.purpose }}</td></tr>{% endfor %}
+    {% if not d.flows_in and not d.flows_out %}<tr><td colspan="4" class="empty">Không có luồng nào khai báo.</td></tr>{% endif %}</table>
+    {% if d.chains %}<h2 style="margin-top:14px">Chuỗi tấn công đi qua máy này</h2>{% for c in d.chains %}{{ m.chainrow(c) }}{% endfor %}{% endif %}
+  </div>
+  <div class="card"><h2>Nguồn ngoài</h2>
+    {% if d.wazuh %}<p><b>Wazuh SCA</b>{% for p in d.wazuh.policies %}: {{ p.name }}{% endfor %}</p>
+    <p class="small">{% if d.cis %}CIS Level 1 đạt <b>{{ d.cis.l1 }}%</b>{% if d.cis.n_adj %} · {{ d.cis.n_adj }} check được hiệu chỉnh theo bằng chứng của bộ thu thập{% endif %}{% endif %}
+    {% if d.wazuh.firewall %} · {{ d.wazuh.firewall.note }}{% endif %}</p>
+    <p class="small muted">Các lỗi CIS Level 1 mức cao trở lên được liệt kê trong bảng lỗi phía trên; danh sách đầy đủ ở báo cáo lần quét.{% if d.wazuh.scan_end %} Wazuh quét lần cuối {{ d.wazuh.scan_end[:16]|replace("T", " ") }} UTC.{% endif %}</p>{% else %}<p class="muted">Không có dữ liệu Wazuh.</p>{% endif %}
+    {% if d.openvas %}<p style="margin-top:12px"><b>OpenVAS</b> (quét lỗ hổng từ mạng vào) · CVSS cao nhất {{ d.openvas.max }} · đăng nhập kiểm tra: {{ d.openvas.auth|auth_vi }}</p>
+    <div style="margin-bottom:6px">{{ m.bands(d.openvas.counts) }}</div>
+    <table>{% for o in d.openvas.top %}<tr><td class="num small">{{ o.severity }}</td><td class="small">{{ o.name }}</td></tr>{% endfor %}</table>{% else %}<p class="muted">Không có dữ liệu OpenVAS.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

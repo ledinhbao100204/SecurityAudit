@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Kiểm toán{% endblock %}{% block h1 %}Chạy kiểm toán{% endblock %}
+{% block desc %}Ra lệnh thu thập cấu hình và cho AI agent phân tích. Mỗi lúc chỉ chạy một việc; kết quả hiện ở đây và gửi kèm báo cáo về Telegram.{% endblock %}
+{% block content %}
+<div class="steps">
+  <div><span class="n">1</span><b>Thu thập</b>SSH chỉ đọc vào 5 máy, lấy kết quả CIS từ Wazuh SCA (hiệu chỉnh, gắn mức độ, so với máy chuẩn), chấm 26 luật bổ sung, đối chiếu OpenVAS. Khoảng 2 phút.</div>
+  <div><span class="n">2</span><b>Phân tích AI</b>Agent đánh giá lại rủi ro theo bối cảnh, dựng chuỗi tấn công, lập lộ trình. ~5 phút.</div>
+  <div><span class="n">3</span><b>Kiểm chứng</b>Mỗi kết luận của agent được kiểm tra tự động; sai thì agent phải tự sửa (dòng đỏ → xanh trong nhật ký).</div>
+  <div><span class="n">4</span><b>Báo cáo</b>Báo cáo tổng hợp mở được ở đây, trang Lần quét và gửi về Telegram.</div>
+</div>
+<div class="grid" style="grid-template-columns:330px 1fr">
+  <div class="ctl">
+    {% if role == "admin" %}<div class="card"><h3>Thu thập cấu hình</h3><p>Thu thập lại cấu hình và chấm theo quy tắc (không dùng AI).</p>
+      <div class="row" style="margin-top:10px"><select id="hosts"><option value="all">Tất cả máy</option>{% for h in hosts %}<option>{{ h }}</option>{% endfor %}</select>
+        <button class="btn" data-kind="scan">Quét</button></div></div>
+    <div class="card"><h3>Phân tích bằng AI agent</h3><p>Phân tích lần quét mới nhất bằng mô hình đã chọn. <b>Quét + phân tích</b> làm cả hai bước liên tiếp.</p>
+      <div class="row" style="margin-top:10px"><select id="model">{% for v, l in models %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="row" style="margin-top:8px"><button class="btn" data-kind="analyze">Phân tích</button>
+        <button class="btn sec" data-kind="full">Quét + phân tích</button></div></div>{% endif %}
+    <div id="msg"></div>
+    <div class="card"><h3>Việc gần đây</h3><p>Bấm số việc để xem lại nhật ký.</p>
+      <table style="margin-top:6px">{% for j in history %}<tr><td><a href="?job={{ j.id }}">#{{ j.id }}</a></td>
+        <td>{{ {"scan":"Quét","analyze":"Phân tích","alert":"Cảnh báo","full":"Quét+PT"}.get(j.kind, j.kind) }}<div class="small muted">{{ j.source }}{% if j.params and j.params.by %} · {{ j.params.by }}{% endif %} · {{ (j.created or "")[5:16] }}</div></td>
+        <td><span class="b {{ {'done':'ok','failed':'bad','running':'blue'}.get(j.status,'gray') }}">{{ {'done':'xong','failed':'lỗi','running':'đang chạy','queued':'chờ'}.get(j.status, j.status) }}</span></td>
+        <td class="num small">{{ "%.3f"|format(j.cost) if j.cost else "" }}</td></tr>{% else %}<tr><td class="muted">Chưa có việc nào.</td></tr>{% endfor %}</table></div>
+  </div>
+  <div class="card">
+    <h2 id="title">Nhật ký trực tiếp <span class="r muted" id="sub">chọn một việc ở danh sách hoặc bấm nút để bắt đầu</span></h2>
+    <div class="legend" style="margin:-4px 0 10px"><span style="color:#2563eb">■ bước suy luận</span><span style="color:#6366f1">■ gọi công cụ tra cứu</span><span style="color:#b42318">■ kiểm chứng bắt lỗi, agent phải sửa</span><span style="color:#16794a">■ được chấp nhận</span><span style="color:#b45309">■ thông tin hệ thống</span></div>
+    <div class="stats" id="stats"></div>
+    <div class="live" id="live"><div class="muted">Khi một việc chạy, từng bước của agent hiện ở đây theo thời gian thực: tra cứu dữ liệu, suy luận, nộp kết luận, bị kiểm chứng bắt lỗi và tự sửa.</div></div>
+    <div id="result" style="margin-top:12px"></div>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+let jobId = Number(new URLSearchParams(location.search).get("job")) || null, since = 0, follow = !jobId, done = false;
+const kindVi = {scan:"Quét", analyze:"Phân tích AI", alert:"Kiểm toán do cảnh báo", full:"Quét + phân tích AI"};
+function cls(t){
+  if(/kiểm chứng .*lỗi|LỖI|Traceback|thất bại|Error/.test(t)) return "err";
+  if(/đã chấp nhận|hoàn tất|Trạng thái: completed|✓/.test(t)) return "ok";
+  if(/\[bước \d+\] (get_|lookup_|submit_)/.test(t)) return "tool";
+  if(/\[bước \d+\]/.test(t)) return "think";
+  if(/^(Thiết lập|Sự kiện|Mô hình|Đối chiếu|Chuỗi|Token|Điểm tuân thủ)/.test(t.trim())) return "sys";
+  return "";
+}
+function esc(s){return s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+let steps=0, repairs=0, tools=0;
+function addLines(lines){
+  const box=$("#live"); const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  if(since===0) box.innerHTML="";
+  for(const t of lines){
+    const m=t.match(/\[bước (\d+)\]/); if(m) steps=Math.max(steps,+m[1]);
+    if(/\[bước \d+\] (get_|lookup_)/.test(t)) tools++;
+    if(/kiểm chứng .*lỗi, yêu cầu sửa/.test(t)) repairs++;
+    const d=document.createElement("div"); d.className=cls(t); d.innerHTML=esc(t); box.appendChild(d);
+  }
+  if(atEnd) box.scrollTop=box.scrollHeight;
+  $("#stats").innerHTML = `<div>Bước <b>${steps}</b></div><div>Gọi công cụ <b>${tools}</b></div><div>Tự sửa <b>${repairs}</b></div>`;
+}
+function showResult(j, r, err){
+  const el=$("#result");
+  if(j.status==="failed"){ el.innerHTML=`<div class="msg e">Thất bại: ${esc(err||"")}</div>`; return; }
+  if(!r){ el.innerHTML=""; return; }
+  let h="";
+  const a=r.agent, s=r.scan;
+  if(s) h+=`<div class="msg i">Quét xong: điểm tuân thủ <b>${s.compliance}</b>, ${s.findings} phát hiện · <a href="/lan-quet/${s.run_id}">xem lần quét</a></div>`;
+  if(a){
+    h+=`<div class="msg i">AI agent: ${a.status}, ${a.steps} bước, ${a.repairs} lần tự sửa, ${(a.cost||0).toFixed(3)} USD, ${a.chains.length} chuỗi tấn công`;
+    if(a.report){ const rel=a.report.replace(/^(.*\/)?runs\//,""); if(rel!==a.report) h+=` · <a target="_blank" href="/bao-cao/${rel}">báo cáo</a>`; }
+    h+=`</div>`;
+    if(a.event_assessment) h+=`<div class="msg i"><b>Liên hệ với sự kiện:</b> ${esc(a.event_assessment.explanation||"")}</div>`;
+  }
+  el.innerHTML=h;
+}
+async function poll(){
+  try{
+    if(follow){
+      const st=await (await fetch("/api/state")).json();
+      if(st.current && st.current.id!==jobId){ jobId=st.current.id; since=0; steps=repairs=tools=0; done=false; }
+    }
+    if(jobId && !done){
+      const r=await (await fetch(`/api/jobs/${jobId}/log?since=${since}`)).json();
+      if(r.error && !r.job){ $("#sub").textContent=r.error; }
+      else{
+        const j=r.job;
+        $("#title").firstChild.textContent=`Việc #${j.id} · ${kindVi[j.kind]||j.kind}${j.params&&j.params.model?" · "+j.params.model:(j.model?" · "+j.model:"")} `;
+        $("#sub").textContent = ({running:"đang chạy…", done:"xong", failed:"lỗi", queued:"đang chờ"})[j.status] || j.status;
+        if(r.lines.length) addLines(r.lines);
+        since=r.next;
+        if(j.status==="done"||j.status==="failed"){ done=true; showResult(j, r.result, r.error); }
+      }
+    }
+  }catch(e){}
+  setTimeout(poll, done && !follow ? 5000 : 1500);
+}
+document.querySelectorAll("button[data-kind]").forEach(b=>b.addEventListener("click", async ()=>{
+  const kind=b.dataset.kind, model=$("#model").value;
+  if(kind!=="scan" && model.includes("sonnet") && b.dataset.confirm!=="1"){
+    b.dataset.confirm="1"; const old=b.textContent; b.textContent="Xác nhận"; b.classList.add("warn");
+    setTimeout(()=>{b.dataset.confirm=""; b.textContent=old; b.classList.remove("warn");}, 5000); return;
+  }
+  b.disabled=true;
+  const body=new URLSearchParams({kind, model, hosts:$("#hosts").value});
+  const r=await fetch("/api/jobs",{method:"POST",body});
+  const j=await r.json(); b.disabled=false;
+  if(!r.ok){ $("#msg").innerHTML=`<div class="msg e">${esc(j.error||"lỗi")}</div>`; return; }
+  $("#msg").innerHTML=`<div class="msg i">Việc #${j.job}</div>`;
+  jobId=j.job; since=0; steps=repairs=tools=0; done=false; follow=true; $("#result").innerHTML="";
+}));
+poll();
+</script>
+{% endblock %}

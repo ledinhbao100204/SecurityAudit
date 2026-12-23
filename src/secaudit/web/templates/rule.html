@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}{{ rule.id }}{% endblock %}{% block h1 %}{% if host %}{{ host }}:{% endif %}{{ rule.id }} · {{ rule.title }}{% endblock %}
+{% block content %}
+<div class="grid g2">
+  <div class="card"><h2>Quy tắc</h2>
+    <p><b>Kiểm tra gì:</b> {{ rule.title }} (ĐẠT khi điều kiện này đúng).</p>
+    <p><b>Lỗi nghĩa là:</b> {{ rule.description }}</p>
+    <p><b>Vì sao nguy hiểm:</b> {{ rule.rationale }}</p>
+    <p class="small muted">Nhóm {{ rule.category }} · mức nghiêm trọng mặc định <b>{{ rule.severity }}</b> · L={{ rule.likelihood }}, I={{ rule.impact_value }}
+      {% if rule.references.cis %}<br>CIS: {{ rule.references.cis }}{% endif %}
+      {% if rule.references.attack %}<br>MITRE ATT&amp;CK: {{ rule.references.attack|join(", ") }}{% endif %}</p>
+    {% if controls %}<p class="small"><b>Tuân thủ:</b><br>{% for c, t in controls %}<span class="mono">{{ c }}</span> {{ t }}<br>{% endfor %}</p>{% endif %}
+  </div>
+  <div class="card"><h2>Khắc phục</h2>
+    <p>{{ rule.remediation.summary }}</p>
+    {% if rule.remediation.commands %}<pre class="live" style="height:auto;max-height:220px;white-space:pre-wrap;word-break:break-all">{{ rule.remediation.commands }}</pre>{% endif %}
+    {% if rule.remediation.verify %}<p class="small"><b>Kiểm tra lại:</b> <span class="mono">{{ rule.remediation.verify }}</span></p>{% endif %}
+    {% if rule.remediation.caution %}<p class="small" style="color:var(--bad)">{{ rule.remediation.caution }}</p>{% endif %}
+  </div>
+</div>
+{% if shift %}<div class="card" style="margin-top:16px"><h2>Đáp án kịch bản A → B</h2>
+  <p>Kỳ vọng rủi ro <b>{{ {"up": "tăng ▲", "down": "giảm ▼", "same": "giữ nguyên ="}.get(shift.expect, shift.expect) }}</b> khi chuyển từ A sang B. Lý do: {{ shift.why }}.</p>
+  <p class="small muted">{{ "Tầng 1 thấy được thay đổi này (nằm trong vai trò/độ quan trọng tài sản)." if shift.tier1_changes else "Thay đổi chỉ nằm ở luồng mạng: tầng 1 không thấy, chỉ agent (đọc network_policy) mới có thể nhận ra." }}
+  Đáp án do nhóm soạn trước khi chạy agent (lab/scenarios/b/expected_shift.yaml).</p></div>{% endif %}
+{% if agent %}<div class="card" style="margin-top:16px"><h2>Đánh giá của agent <span class="r muted">{{ agent.agent_dir }}</span></h2>
+  <p>{{ m.badge(agent.band) }} L={{ agent.likelihood }} × I={{ agent.impact }} = {{ agent.likelihood * agent.impact }} · {{ {"raise":"nâng","lower":"hạ","keep":"giữ"}.get(agent.adjustment, agent.adjustment) }} so với tầng 1 · {{ agent.source_agreement|agree_vi }}</p>
+  <p>{{ agent.explanation }}</p>
+  {% if agent.justification %}<p class="small muted">{{ agent.justification }}</p>{% endif %}
+  <p class="small"><b>Khuyến nghị:</b> {{ agent.recommendation }}</p></div>{% endif %}
+<div class="card" style="margin-top:16px"><h2>Trên các máy <span class="r muted">{{ run|run_label if run else "" }}</span></h2>
+<table><tr><th>Máy</th><th>Kết quả</th><th>Mức (tầng 1)</th><th>Chi tiết</th></tr>
+{% for h in hosts %}<tr><td><b>{{ h.host }}</b></td><td><span class="b {{ {'PASS':'ok','FAIL':'bad'}.get(h.status,'gray') }}">{{ h.status }}</span></td>
+<td>{% if h.status == "FAIL" %}{{ m.badge(h.band) }} {{ h.score }}{% else %}—{% endif %}</td>
+<td class="small">{{ h.message }}{% if h.evidence %}<details><summary>bằng chứng</summary><span class="mono small">{% for k, v in h.evidence.items() %}{{ k }} = {{ v }}<br>{% endfor %}</span></details>{% endif %}</td></tr>
+{% else %}<tr><td class="muted">Quy tắc không áp dụng cho máy nào.</td></tr>{% endfor %}</table></div>
+{% endblock %}

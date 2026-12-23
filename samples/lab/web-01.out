@@ -1,0 +1,329 @@
+@@SECAUDIT-BEGIN meta@@
+helper_version=1.2.0
+collected_at=2026-11-01T08:00:00Z
+epoch=1793520000
+hostname=web-01
+euid=0
+@@SECAUDIT-END meta rc=0@@
+@@SECAUDIT-BEGIN os_release@@
+PRETTY_NAME="Ubuntu 24.04.3 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.3 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+UBUNTU_CODENAME=noble
+@@SECAUDIT-END os_release rc=0@@
+@@SECAUDIT-BEGIN kernel@@
+6.8.0-87-generic
+@@SECAUDIT-END kernel rc=0@@
+@@SECAUDIT-BEGIN sysctl@@
+kernel.randomize_va_space=2
+net.ipv4.ip_forward=0
+net.ipv6.conf.all.forwarding=0
+@@SECAUDIT-END sysctl rc=0@@
+@@SECAUDIT-BEGIN sshd_effective@@
+port 22
+addressfamily any
+listenaddress [::]:22
+usepam yes
+logingracetime 120
+maxauthtries 6
+maxsessions 10
+clientaliveinterval 0
+clientalivecountmax 3
+permitrootlogin yes
+ignorerhosts yes
+hostbasedauthentication no
+pubkeyauthentication yes
+passwordauthentication yes
+kbdinteractiveauthentication no
+printmotd no
+x11forwarding yes
+permitemptypasswords no
+permituserenvironment no
+allowtcpforwarding yes
+allowagentforwarding yes
+loglevel INFO
+syslogfacility AUTH
+ciphers chacha20-poly1305@openssh.com,aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm@openssh.com,aes256-gcm@openssh.com
+macs umac-64-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-64@openssh.com,umac-128@openssh.com,hmac-sha2-256,hmac-sha2-512,hmac-sha1
+kexalgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
+authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2
+subsystem sftp /usr/lib/openssh/sftp-server
+@@SECAUDIT-END sshd_effective rc=0@@
+@@SECAUDIT-BEGIN sshd_config@@
+>>> FILE /etc/ssh/sshd_config
+Include /etc/ssh/sshd_config.d/*.conf
+KbdInteractiveAuthentication no
+UsePAM yes
+X11Forwarding yes
+PrintMotd no
+AcceptEnv LANG LC_*
+Subsystem	sftp	/usr/lib/openssh/sftp-server
+@@SECAUDIT-END sshd_config rc=0@@
+@@SECAUDIT-BEGIN ufw@@
+Status: inactive
+@@SECAUDIT-END ufw rc=0@@
+@@SECAUDIT-BEGIN nft_chains@@
+table ip filter {
+	chain INPUT {
+		type filter hook input priority filter; policy accept;
+	}
+	chain FORWARD {
+		type filter hook forward priority filter; policy accept;
+	}
+	chain OUTPUT {
+		type filter hook output priority filter; policy accept;
+	}
+}
+@@SECAUDIT-END nft_chains rc=0@@
+@@SECAUDIT-BEGIN listen@@
+udp   UNCONN 0      4096              127.0.0.54:53   0.0.0.0:*            users:(("systemd-resolve",pid=501,fd=3))
+tcp   LISTEN 0      4096           127.0.0.53%lo:53   0.0.0.0:*            users:(("systemd-resolve",pid=501,fd=3))
+tcp   LISTEN 0      4096                 0.0.0.0:22   0.0.0.0:*            users:(("sshd",pid=900,fd=3))
+tcp   LISTEN 0      4096                    [::]:22   [::]:*               users:(("sshd",pid=900,fd=3))
+tcp   LISTEN 0      4096                 0.0.0.0:80   0.0.0.0:*            users:(("nginx",pid=1100,fd=3))
+tcp   LISTEN 0      4096                    [::]:80   [::]:*               users:(("nginx",pid=1100,fd=3))
+@@SECAUDIT-END listen rc=0@@
+@@SECAUDIT-BEGIN services@@
+cron.service loaded active running Regular background program processing daemon
+ssh.service loaded active running OpenBSD Secure Shell server
+systemd-journald.service loaded active running Journal Service
+unattended-upgrades.service loaded active running Unattended Upgrades Shutdown
+nginx.service loaded active running A high performance web server
+@@SECAUDIT-END services rc=0@@
+@@SECAUDIT-BEGIN packages@@
+adduser	3.137ubuntu1	ii 	adduser	3.137ubuntu1
+apt	2.8.3	ii 	apt	2.8.3
+bash	5.2.21-2ubuntu4	ii 	bash	5.2.21-2ubuntu4
+coreutils	9.4-3ubuntu6	ii 	coreutils	9.4-3ubuntu6
+iproute2	6.1.0-1ubuntu6	ii 	iproute2	6.1.0-1ubuntu6
+libc6	2.39-0ubuntu8.6	ii 	glibc	2.39-0ubuntu8.6
+libssl3t64	3.0.13-0ubuntu3.6	ii 	openssl	3.0.13-0ubuntu3.6
+linux-image-6.8.0-87-generic	6.8.0-87.88	ii 	linux-image-6.8.0-87-generic	6.8.0-87.88
+login	1:4.13+dfsg1-4ubuntu3.2	ii 	login	1:4.13+dfsg1-4ubuntu3.2
+nginx	1.24.0-2ubuntu7.1	ii 	nginx	1.24.0-2ubuntu7.1
+nginx-common	1.24.0-2ubuntu7.1	ii 	nginx	1.24.0-2ubuntu7.1
+openssh-server	1:9.6p1-3ubuntu13.14	ii 	openssh	1:9.6p1-3ubuntu13.14
+openssl	3.0.13-0ubuntu3.6	ii 	openssl	3.0.13-0ubuntu3.6
+passwd	1:4.13+dfsg1-4ubuntu3.2	ii 	passwd	1:4.13+dfsg1-4ubuntu3.2
+sudo	1.9.15p5-3ubuntu5.24.04.1	ii 	sudo	1.9.15p5-3ubuntu5.24.04.1
+systemd	255.4-1ubuntu8.11	ii 	systemd	255.4-1ubuntu8.11
+ufw	0.36.2-6	ii 	ufw	0.36.2-6
+unattended-upgrades	2.9.1+nmu4ubuntu1	ii 	unattended-upgrades	2.9.1+nmu4ubuntu1
+@@SECAUDIT-END packages rc=0@@
+@@SECAUDIT-BEGIN apt_upgradable@@
+libssl3t64/noble-updates,noble-security 3.0.13-0ubuntu3.7 amd64 [upgradable from: 3.0.13-0ubuntu3.6]
+nginx/noble-updates,noble-security 1.24.0-2ubuntu7.5 amd64 [upgradable from: 1.24.0-2ubuntu7.1]
+openssl/noble-updates,noble-security 3.0.13-0ubuntu3.7 amd64 [upgradable from: 3.0.13-0ubuntu3.6]
+tzdata/noble-updates 2025b-0ubuntu0.24.04.1 all [upgradable from: 2025a-0ubuntu0.24.04]
+@@SECAUDIT-END apt_upgradable rc=0@@
+@@SECAUDIT-BEGIN apt_meta@@
+lists_mtime=1793502000
+unattended_pkg=ii 
+apt_daily_upgrade_timer=enabled
+>>> FILE /etc/apt/apt.conf.d/20auto-upgrades
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+@@SECAUDIT-END apt_meta rc=0@@
+@@SECAUDIT-BEGIN login_defs@@
+MAIL_DIR        /var/mail
+FAILLOG_ENAB		yes
+LOG_UNKFAIL_ENAB	no
+LOG_OK_LOGINS		no
+SYSLOG_SU_ENAB		yes
+SYSLOG_SG_ENAB		yes
+FTMP_FILE	/var/log/btmp
+SU_NAME		su
+HUSHLOGIN_FILE	.hushlogin
+ENV_SUPATH	PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV_PATH	PATH=/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
+TTYGROUP	tty
+TTYPERM		0600
+UMASK		022
+HOME_MODE	0750
+PASS_MAX_DAYS	99999
+PASS_MIN_DAYS	0
+PASS_WARN_AGE	7
+UID_MIN			 1000
+UID_MAX			60000
+GID_MIN			 1000
+GID_MAX			60000
+LOGIN_RETRIES		5
+LOGIN_TIMEOUT		60
+DEFAULT_HOME	yes
+USERGROUPS_ENAB yes
+ENCRYPT_METHOD SHA512
+@@SECAUDIT-END login_defs rc=0@@
+@@SECAUDIT-BEGIN pwquality@@
+@@ABSENT@@
+@@SECAUDIT-END pwquality rc=0@@
+@@SECAUDIT-BEGIN pam_password@@
+password	[success=1 default=ignore]	pam_unix.so obscure yescrypt
+password	requisite			pam_deny.so
+password	required			pam_permit.so
+@@SECAUDIT-END pam_password rc=0@@
+@@SECAUDIT-BEGIN passwd@@
+root:x:0:0::/home/root:/bin/bash
+daemon:x:1:1::/home/daemon:/usr/sbin/nologin
+bin:x:2:2::/home/bin:/usr/sbin/nologin
+sys:x:3:3::/home/sys:/usr/sbin/nologin
+sync:x:4:4::/home/sync:/bin/sync
+games:x:5:5::/home/games:/usr/sbin/nologin
+man:x:6:6::/home/man:/usr/sbin/nologin
+lp:x:7:7::/home/lp:/usr/sbin/nologin
+mail:x:8:8::/home/mail:/usr/sbin/nologin
+news:x:9:9::/home/news:/usr/sbin/nologin
+uucp:x:10:10::/home/uucp:/usr/sbin/nologin
+proxy:x:13:13::/home/proxy:/usr/sbin/nologin
+www-data:x:33:33::/home/www-data:/usr/sbin/nologin
+backup:x:34:34::/home/backup:/usr/sbin/nologin
+list:x:38:38::/home/list:/usr/sbin/nologin
+irc:x:39:39::/home/irc:/usr/sbin/nologin
+_apt:x:42:42::/home/_apt:/usr/sbin/nologin
+nobody:x:65534:65534::/home/nobody:/usr/sbin/nologin
+systemd-network:x:998:998::/home/systemd-network:/usr/sbin/nologin
+systemd-timesync:x:996:996::/home/systemd-timesync:/usr/sbin/nologin
+messagebus:x:101:101::/home/messagebus:/usr/sbin/nologin
+systemd-resolve:x:992:992::/home/systemd-resolve:/usr/sbin/nologin
+polkitd:x:991:991::/home/polkitd:/usr/sbin/nologin
+syslog:x:102:102::/home/syslog:/usr/sbin/nologin
+uuidd:x:103:103::/home/uuidd:/usr/sbin/nologin
+tcpdump:x:104:104::/home/tcpdump:/usr/sbin/nologin
+tss:x:105:105::/home/tss:/bin/false
+landscape:x:106:106::/home/landscape:/usr/sbin/nologin
+fwupd-refresh:x:989:989::/home/fwupd-refresh:/usr/sbin/nologin
+sshd:x:107:107::/home/sshd:/usr/sbin/nologin
+secaudit:x:990:990::/home/secaudit:/bin/sh
+vu:x:1000:1000::/home/vu:/bin/bash
+@@SECAUDIT-END passwd rc=0@@
+@@SECAUDIT-BEGIN passwd_status@@
+root L 2026-09-15 0 99999 7 -1
+daemon L 2026-09-15 0 99999 7 -1
+bin L 2026-09-15 0 99999 7 -1
+sys L 2026-09-15 0 99999 7 -1
+sync L 2026-09-15 0 99999 7 -1
+games L 2026-09-15 0 99999 7 -1
+man L 2026-09-15 0 99999 7 -1
+lp L 2026-09-15 0 99999 7 -1
+mail L 2026-09-15 0 99999 7 -1
+news L 2026-09-15 0 99999 7 -1
+uucp L 2026-09-15 0 99999 7 -1
+proxy L 2026-09-15 0 99999 7 -1
+www-data L 2026-09-15 0 99999 7 -1
+backup L 2026-09-15 0 99999 7 -1
+list L 2026-09-15 0 99999 7 -1
+irc L 2026-09-15 0 99999 7 -1
+_apt L 2026-09-15 0 99999 7 -1
+nobody L 2026-09-15 0 99999 7 -1
+systemd-network L 2026-09-15 0 99999 7 -1
+systemd-timesync L 2026-09-15 0 99999 7 -1
+messagebus L 2026-09-15 0 99999 7 -1
+systemd-resolve L 2026-09-15 0 99999 7 -1
+polkitd L 2026-09-15 0 99999 7 -1
+syslog L 2026-09-15 0 99999 7 -1
+uuidd L 2026-09-15 0 99999 7 -1
+tcpdump L 2026-09-15 0 99999 7 -1
+tss L 2026-09-15 0 99999 7 -1
+landscape L 2026-09-15 0 99999 7 -1
+fwupd-refresh L 2026-09-15 0 99999 7 -1
+sshd L 2026-09-15 0 99999 7 -1
+secaudit L 2026-09-15 0 99999 7 -1
+vu P 2026-09-15 0 99999 7 -1
+@@SECAUDIT-END passwd_status rc=0@@
+@@SECAUDIT-BEGIN lastlog@@
+Username         Port     From                                       Latest
+root                                                                **Never logged in**
+daemon                                                              **Never logged in**
+bin                                                                 **Never logged in**
+sys                                                                 **Never logged in**
+sync                                                                **Never logged in**
+games                                                               **Never logged in**
+man                                                                 **Never logged in**
+lp                                                                  **Never logged in**
+mail                                                                **Never logged in**
+news                                                                **Never logged in**
+uucp                                                                **Never logged in**
+proxy                                                               **Never logged in**
+www-data                                                            **Never logged in**
+backup                                                              **Never logged in**
+list                                                                **Never logged in**
+irc                                                                 **Never logged in**
+_apt                                                                **Never logged in**
+nobody                                                              **Never logged in**
+systemd-network                                                     **Never logged in**
+systemd-timesync                                                    **Never logged in**
+messagebus                                                          **Never logged in**
+systemd-resolve                                                     **Never logged in**
+polkitd                                                             **Never logged in**
+syslog                                                              **Never logged in**
+uuidd                                                               **Never logged in**
+tcpdump                                                             **Never logged in**
+tss                                                                 **Never logged in**
+landscape                                                           **Never logged in**
+fwupd-refresh                                                       **Never logged in**
+sshd                                                                **Never logged in**
+secaudit                                                            **Never logged in**
+vu               pts/0    10.10.10.1                                 Fri Oct 30 05:00:00 +0000 2026
+@@SECAUDIT-END lastlog rc=0@@
+@@SECAUDIT-BEGIN sudoers@@
+>>> FILE /etc/sudoers
+Defaults	env_reset
+Defaults	mail_badpass
+Defaults	secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin"
+Defaults	use_pty
+root	ALL=(ALL:ALL) ALL
+%admin ALL=(ALL) ALL
+%sudo	ALL=(ALL:ALL) ALL
+@includedir /etc/sudoers.d
+>>> FILE /etc/sudoers.d/secaudit
+secaudit ALL=(root) NOPASSWD: /usr/local/lib/secaudit/collect ""
+@@SECAUDIT-END sudoers rc=0@@
+@@SECAUDIT-BEGIN file_perms@@
+/etc/passwd 644 root root
+/etc/shadow 640 root shadow
+/etc/group 644 root root
+/etc/gshadow 640 root shadow
+@@SECAUDIT-END file_perms rc=0@@
+@@SECAUDIT-BEGIN world_writable_etc@@
+@@SECAUDIT-END world_writable_etc rc=0@@
+@@SECAUDIT-BEGIN auditd@@
+installed=no
+active=inactive
+@@SECAUDIT-END auditd rc=0@@
+@@SECAUDIT-BEGIN journald@@
+>>> FILE /etc/systemd/journald.conf
+[Journal]
+var_log_journal=yes
+@@SECAUDIT-END journald rc=0@@
+@@SECAUDIT-BEGIN nginx@@
+version=nginx/1.24.0 (Ubuntu)
+active=active
+directive: server_tokens on;
+@@SECAUDIT-END nginx rc=0@@
+@@SECAUDIT-BEGIN postgres@@
+@@ABSENT@@
+@@SECAUDIT-END postgres rc=0@@
+@@SECAUDIT-BEGIN lynis@@
+report_datetime_start=2026-11-16 08:18:02
+lynis_version=3.0.9
+hardening_index=58
+tests_executed=T-0000|T-0001|T-0002|T-0003|T-0004|T-0005|T-0006|T-0007|T-0008|T-0009|T-0010|T-0011|T-0012|T-0013|T-0014|T-0015|T-0016|T-0017|T-0018|T-0019|T-0020|T-0021|T-0022|T-0023|T-0024|T-0025|T-0026|T-0027|T-0028|T-0029|T-0030|T-0031|T-0032|T-0033|T-0034|T-0035|T-0036|T-0037|T-0038|T-0039|T-0040|T-0041|T-0042|T-0043|T-0044|T-0045|T-0046|T-0047|T-0048|T-0049|T-0050|T-0051|T-0052|T-0053|T-0054|T-0055|T-0056|T-0057|T-0058|T-0059|T-0060|T-0061|T-0062|T-0063|T-0064|T-0065|T-0066|T-0067|T-0068|T-0069|T-0070|T-0071|T-0072|T-0073|T-0074|T-0075|T-0076|T-0077|T-0078|T-0079|T-0080|T-0081|T-0082|T-0083|T-0084|T-0085|T-0086|T-0087|T-0088|T-0089|T-0090|T-0091|T-0092|T-0093|T-0094|T-0095|T-0096|T-0097|T-0098|T-0099|T-0100|T-0101|T-0102|T-0103|T-0104|T-0105|T-0106|T-0107|T-0108|T-0109|T-0110|T-0111|T-0112|T-0113|T-0114|T-0115|T-0116|T-0117|T-0118|T-0119|T-0120|T-0121|T-0122|T-0123|T-0124|T-0125|T-0126|T-0127|T-0128|T-0129|T-0130|T-0131|T-0132|T-0133|T-0134|T-0135|T-0136|T-0137|T-0138|T-0139|T-0140|T-0141|T-0142|T-0143|T-0144|T-0145|T-0146|T-0147|T-0148|T-0149|T-0150|T-0151|T-0152|T-0153|T-0154|T-0155|T-0156|T-0157|T-0158|T-0159|T-0160|T-0161|T-0162|T-0163|T-0164|T-0165|T-0166|T-0167|T-0168|T-0169|T-0170|T-0171|T-0172|T-0173|T-0174|T-0175|T-0176|T-0177|T-0178|T-0179|T-0180|T-0181|T-0182|T-0183|T-0184|T-0185|T-0186|T-0187|T-0188|T-0189|T-0190|T-0191|T-0192|T-0193|T-0194|T-0195|T-0196|T-0197|T-0198|T-0199|T-0200|T-0201|T-0202|T-0203|T-0204|T-0205|T-0206|T-0207|T-0208|T-0209|T-0210|T-0211|T-0212|T-0213|T-0214|T-0215|T-0216|T-0217|T-0218|T-0219|T-0220|T-0221|T-0222|T-0223|T-0224|T-0225|T-0226|T-0227|T-0228|T-0229|T-0230|T-0231|T-0232|T-0233|T-0234|T-0235|T-0236|T-0237|T-0238|T-0239|T-0240|T-0241|T-0242|T-0243|T-0244|T-0245|T-0246|T-0247|T-0248|T-0249|T-0250|T-0251|T-0252|T-0253|
+warning[]=FIRE-4590|No firewall found|-|-|
+warning[]=PKGS-7392|Found one or more vulnerable packages.|-|-|
+suggestion[]=BOOT-5122|Set a password on GRUB boot loader to prevent altering boot configuration|-|-|
+suggestion[]=PKGS-7370|Install debsums utility for the verification of packages|-|-|
+suggestion[]=KRNL-6000|One or more sysctl values differ from the scan profile|-|-|
+suggestion[]=BANN-7126|Add a legal banner to /etc/issue|-|-|
+suggestion[]=SSH-7408|Consider hardening SSH configuration|PermitRootLogin (set YES to NO)|-|
+suggestion[]=SSH-7408|Consider hardening SSH configuration|MaxAuthTries (set 6 to 3)|-|
+suggestion[]=AUTH-9262|Install a PAM module for password strength testing like pam_cracklib or pam_passwdqc|-|-|
+suggestion[]=AUTH-9286|Configure maximum password age in /etc/login.defs|-|-|
+suggestion[]=ACCT-9628|Enable auditd to collect audit information|-|-|
+suggestion[]=HTTP-6643|Install Apache mod_evasive to guard webserver against DoS/brute force attempts|-|-|
+report_datetime_end=2026-11-16 08:19:31
+@@SECAUDIT-END lynis rc=0@@
+@@SECAUDIT-DONE@@

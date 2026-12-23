@@ -1,0 +1,11 @@
+codehash=cfe78eb126f8661d 2026-12-09T22:29:54+07:00
+baseline=runs/20261209T152954Z-99da 2026-12-09T22:32:02+07:00
+de=ComplianceAsCode v0.1.83 35eedbe1c53e13a7bf5359ebcc6fde74487ebf83 seed=e423cfa3f5130a123de9efdf30677f51746199fc61425f4f9821a5c8feb28ff0 plant_sha256=44ae18100fe39a30ec4f58a89857290771a4cc80dafcffb1a2e474827767f0de 2026-12-09T22:47:00+07:00
+codehash_truoc_cham=cfe78eb126f8661d 2026-12-09T23:16:55+07:00
+post=runs/20261209T161656Z-9042 (SCA golden scan_end 2026-12-09T16:04:03Z, sau khi gai xong) codehash cfe78eb126f8661d (khong doi)
+auto_alert_run=runs/20261209T160345Z-9c3b (bot tu kich hoat do canh bao FIM luc dang gai; agent tg35 Haiku 27 buoc 0.349 USD; khong dung de cham vi thu thap giua chung)
+agent_post=runs/20261209T161656Z-9042/agent/claude-haiku-5-5-mu2 (9 buoc, 0.013 USD)
+cham: M01 0 (5.3.3.3.3 van dat) | M02 1 (5.4.2.3, 7.2.6) | M03 0 (5.2.7 van dat, can xac nhan sugroup) | M04 0 (5.4.3.2 van dat) | M05 0 (6.1.4.1 da loi tu truoc, bi che) | M06 0 | M07 0 (Lynis FILE-6362 co bao) | M08 1/2 (6.2.3.21, 6.2.4.5 L2) | M09 0 (chi canh bao FIM + agent luong canh bao) | M10 1 (5.2.4)
+Wazuh SCA = tang 1 Auditor = 2.5/10 (CIS 1/5, ngoai CIS 1.5/5); luat bo sung 0 phat hien; luong canh bao them M09
+M03 xac minh: snapshot co pam_wheel group=sugroup va sugroup:x:1001 -> M03 co hieu luc 2026-12-10T00:37:08+07:00
+restore xac nhan: runs/20261209T174407Z-c9b8 SCA 17:40:27Z 211/43/25, CIS L1 96.8%, luat bo sung 100% -> trung moc 99da 2026-12-10T00:45:59+07:00

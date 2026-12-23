@@ -1,0 +1,8 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng nhập · {{ brand }}</title><link rel="stylesheet" href="/static/app.css"></head>
+<body style="background:#14213d"><div class="login"><div class="card">
+<h1>{{ brand }}</h1><p class="muted small" style="margin:0 0 16px">{{ tagline }}</p>
+<form method="post" action="/login"><input type="password" name="password" placeholder="Mật khẩu" autofocus style="width:100%">
+<button class="btn" style="width:100%;justify-content:center;margin-top:10px">Đăng nhập</button></form>
+{% if error %}<div class="msg e">{{ error }}</div>{% endif %}
+</div></div></body></html>

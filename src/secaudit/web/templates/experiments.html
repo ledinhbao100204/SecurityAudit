@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% import "_m.html" as m %}
+{% block title %}Thực nghiệm{% endblock %}{% block h1 %}Thực nghiệm &amp; đánh giá{% endblock %}
+{% block desc %}Đo chất lượng hệ thống bằng cách so với đáp án lab do nhóm soạn trước: tầng 1 có bắt đủ lỗi không, agent xếp ưu tiên có giống chuyên gia không, có đổi đúng khi bối cảnh thay đổi không.{% endblock %}
+{% block content %}
+<details class="card" style="margin-bottom:16px" open><summary><b>Cách đọc trang này</b></summary>
+<div class="small" style="margin-top:8px;line-height:1.7">
+<b>Kịch bản A / B.</b> Cùng một lần quét (cùng lỗi), B chỉ đổi bối cảnh: web-01 thành cổng thanh toán, db-01 thành CSDL kiểm thử, jump-01 không mở SSH ra Internet.
+8 phát hiện trong bảng là <b>đáp án do nhóm soạn trước</b> (lab/scenarios/b/expected_shift.yaml), ghi rủi ro nên tăng ▲ hay giảm ▼ khi sang B; không lấy từ CIS. Bấm vào mã phát hiện để xem quy tắc và lý do.<br>
+<b>Đổi ưu tiên đúng:</b> tỉ lệ phát hiện mà điểm rủi ro đổi đúng hướng kỳ vọng. <b>Chỉ đổi luồng mạng:</b> 3 thay đổi tầng 1 không thể thấy vì không đọc network_policy.<br>
+<b>Kendall τ:</b> mức giống nhau giữa thứ tự ưu tiên của hệ thống và của chuyên gia (1 = giống hệt, 0 = không liên quan). <b>τ A↔B:</b> thứ tự ở A và B giống nhau đến đâu (thấp = đã sắp xếp lại theo bối cảnh).<br>
+<b>Jaccard ATT&amp;CK:</b> mức trùng kỹ thuật tấn công gắn cho mỗi lỗi so với đáp án. <b>Chuỗi tìm ra:</b> số chuỗi tấn công trong đáp án mà agent dựng được. <b>Nâng / giữ / hạ:</b> số lỗi agent nâng, giữ, hạ mức so với tầng 1.<br>
+<b>Precision / Recall (tầng 1):</b> không báo nhầm / không bỏ sót so với 32 case đáp án.</div></details>
+{% if ab_sum %}<div class="card"><h2>Kịch bản A / B: trung bình mọi cặp</h2>
+<table><tr><th>Mô hình</th><th class="num">Số cặp</th><th class="num">Agent đổi ưu tiên đúng</th><th class="num">Khoảng</th><th class="num">Tầng 1</th><th class="num">Chỉ đổi luồng mạng</th><th class="num">τ A↔B</th></tr>
+{% for g in ab_sum %}<tr><td><b>{{ g.model }}</b></td><td class="num">{{ g.n }}</td><td class="num"><b>{{ g.mean|pct }}</b></td>
+<td class="num">{{ g.min|pct }} – {{ g.max|pct }}</td><td class="num">{{ g.tier1|pct }}</td><td class="num">{{ g.net_ok }}/{{ g.net_n }}</td><td class="num">{{ g.tau|num(2) }}</td></tr>{% endfor %}
+</table></div><div style="height:16px"></div>{% endif %}
+{% for c in ab[:1] %}
+<div class="card"><h2>Một cặp A / B <span class="r muted mono">{{ c.a_name }} → {{ c.dir }}</span></h2>
+<div class="grid g4" style="margin-bottom:14px">
+  <div class="kpi"><div class="l">Agent đổi ưu tiên đúng</div><div class="v" style="color:var(--acc)">{{ c.agent_shift_accuracy|pct }}</div></div>
+  <div class="kpi"><div class="l">Tầng 1 đổi ưu tiên đúng</div><div class="v">{{ c.tier1_shift_accuracy|pct }}</div></div>
+  <div class="kpi"><div class="l">Chỉ đổi luồng mạng</div><div class="v">{{ c.network_only.agent_ok }}/{{ c.network_only.n }} <span class="small muted">agent</span></div>
+    <div class="s">tầng 1: {{ c.network_only.tier1_ok }}/{{ c.network_only.n }}</div></div>
+  <div class="kpi"><div class="l">Kendall τ ưu tiên A↔B</div><div class="v">{{ c.agent_priority_tau_a_vs_b|num(2) }}</div><div class="s">tầng 1: {{ c.tier1_priority_tau_a_vs_b|num(2) }}</div></div>
+</div>
+{% set ar = {"up": "▲", "down": "▼", "same": "="} %}
+<table><tr><th>Phát hiện</th><th>Kỳ vọng</th><th class="num">Tầng 1 A → B</th><th class="num">Agent A → B</th><th>Agent</th><th>Tầng 1</th><th>Lý do</th></tr>
+{% for r in c.shifts %}<tr><td>{{ m.fid(r.finding) }}</td><td>{{ ar.get(r.expect, "?") }}</td>
+<td class="num">{{ r.tier1[0] }} → {{ r.tier1[1] }} {{ ar.get(r.tier1_dir, "?") }}</td><td class="num">{{ r.agent[0] }} → {{ r.agent[1] }} {{ ar.get(r.agent_dir, "?") }}</td>
+<td><span class="b {{ 'ok' if r.agent_ok else 'bad' }}">{{ "đúng" if r.agent_ok else "sai" }}</span></td>
+<td><span class="b {{ 'ok' if r.tier1_ok else 'bad' }}">{{ "đúng" if r.tier1_ok else "sai" }}</span></td><td class="small muted">{{ r.why }}</td></tr>{% endfor %}
+</table>
+{% if ab|length > 1 %}<h3 style="font-size:13.5px;margin:16px 0 6px">Các cặp A/B khác</h3>
+<table><tr><th>Lần quét</th><th>A → B</th><th class="num">Agent đúng</th><th class="num">Tầng 1 đúng</th><th class="num">Chỉ đổi luồng mạng</th><th class="num">τ A↔B</th></tr>
+{% for d in ab[1:] %}<tr><td class="small">{{ d.run|run_label }}</td><td class="mono small">{{ d.a_name }} → {{ d.dir }}</td>
+<td class="num">{{ d.agent_shift_accuracy|pct }}</td><td class="num">{{ d.tier1_shift_accuracy|pct }}</td>
+<td class="num">{{ d.network_only.agent_ok }}/{{ d.network_only.n }}</td><td class="num">{{ d.agent_priority_tau_a_vs_b|num(2) }}</td></tr>{% endfor %}</table>{% endif %}
+</div>
+<div style="height:16px"></div>{% endfor %}
+<div class="card"><h2>Agent</h2>
+<table><tr><th>Lần quét</th><th>KB</th><th>Lần chạy</th><th class="num">Chi phí</th><th class="num">Bước / tự sửa</th><th>Jaccard ATT&amp;CK</th><th>Kendall τ ưu tiên</th><th class="num">Top-3 trùng</th><th class="num">Chuỗi tìm ra</th><th class="num">Nâng / giữ / hạ</th></tr>
+{% for r in rows %}<tr><td class="small">{{ r.run_label }}</td><td><span class="b {{ 'blue' if r.scenario == 'B' else 'gray' }}">{{ r.scenario }}</span></td>
+<td><b>{{ r.dir }}</b>{% if r.trigger %}<div class="small muted">cảnh báo</div>{% endif %}</td>
+<td class="num">{{ "%.3f"|format(r.cost or 0) }}</td><td class="num">{{ r.steps }} / {{ r.repairs }}</td>
+<td>{% if r.jaccard is not none %}<div style="display:flex;align-items:center;gap:6px"><div class="meter" style="width:90px"><i style="width:{{ r.jaccard * 100 }}%"></i></div>{{ "%.2f"|format(r.jaccard) }}</div>{% else %}—{% endif %}</td>
+<td>{% if r.kendall is not none %}<div style="display:flex;align-items:center;gap:6px"><div class="meter" style="width:90px"><i style="width:{{ [0, r.kendall]|max * 100 }}%;background:#7c3aed"></i></div>{{ "%.2f"|format(r.kendall) }}</div>{% else %}—{% endif %}</td>
+<td class="num">{{ r.top3 if r.top3 is not none else "—" }}/3</td>
+<td class="num"><span class="b {{ 'ok' if r.chains_found == r.chains_expected else 'gray' }}">{{ r.chains_found }}/{{ r.chains_expected }}</span></td>
+<td class="num small">{% set ad = r.adjustments or {} %}{{ ad.get("raise", "—") }} / {{ ad.get("keep", "—") }} / {{ ad.get("lower", "—") }}</td></tr>
+{% else %}<tr><td class="muted">—</td></tr>{% endfor %}</table></div>
+<div class="card" style="margin-top:16px"><h2>Tầng 1</h2>
+<table><tr><th>Lần quét</th><th class="num">Tuân thủ</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">Phát hiện</th></tr>
+{% for t in tier1 %}<tr><td><a href="/lan-quet/{{ t.name }}">{{ t.label }}</a></td><td class="num">{{ "%.1f"|format(t.compliance or 0) }}</td>
+<td class="num">{{ t.precision|pct }}</td><td class="num">{{ t.recall|pct }}</td><td class="num">{{ t.findings }}</td></tr>
+{% else %}<tr><td class="muted">—</td></tr>{% endfor %}</table></div>
+{% endblock %}

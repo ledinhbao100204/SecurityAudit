@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Cảnh báo SIEM{% endblock %}{% block h1 %}Cảnh báo SIEM → kiểm toán tự động{% endblock %}
+{% block desc %}Khi Wazuh phát hiện dấu hiệu tấn công, Auditor tự kiểm toán lại toàn hệ thống và để agent giải thích: lỗi cấu hình nào khiến cuộc tấn công có thể thành công và cần làm gì ngay.{% endblock %}
+{% block content %}
+<div class="card"><h2>Luồng xử lý</h2>
+<div class="chain"><span class="h">Wazuh agent trên máy đích</span><span class="arr">→</span><span class="h">Wazuh manager (tools-01) · rule mức ≥ {{ cfg.alert_min_level }}</span><span class="arr">→</span>
+<span class="h">integration custom-secaudit → hook :8787 (token + IP)</span><span class="arr">→</span><span class="h">lọc nhóm, chống lặp {{ cfg.alert_cooldown_min }} phút cho mỗi loại (tấn công / thay đổi cấu hình)</span><span class="arr">→</span>
+<span class="h">quét lại 5 máy + agent {{ cfg.alert_model }} kèm sự kiện</span><span class="arr">→</span><span class="h">Telegram + báo cáo</span></div>
+<p class="small muted">Cảnh báo không phải dấu hiệu tấn công được bỏ qua: nhóm <span class="mono">{{ cfg.alert_ignore_groups|join(", ") }}</span>; nguồn là công cụ của chính hệ thống (<span class="mono">{{ cfg.alert_ignore_sources|join(", ") }}</span>, ví dụ OpenVAS quét).</p></div>
+<div class="card" style="margin-top:16px"><h2>Cảnh báo đã nhận</h2>
+<table><tr><th>Lúc</th><th>Máy</th><th>Rule</th><th>Mô tả</th><th>Quyết định</th><th>Kết luận của agent về sự kiện</th></tr>
+{% for a in alerts %}{% set res = results.get(a.job) if a.job else none %}<tr>
+<td class="small">{{ (a.at or "")[5:16] }}</td><td><b>{{ a.host }}</b>{% if a.srcip %}<div class="small muted">từ {{ a.srcip }}</div>{% endif %}</td>
+<td class="small mono">{{ a.rule_id }}<div class="muted">mức {{ a.level }}</div></td>
+<td>{{ a.description }}<div class="small muted">{{ (a.groups or [])|join(", ") }}{% if a.mitre %} · {{ a.mitre|join(", ") }}{% endif %}</div>
+  {% if a.injection_suspected %}<div class="small"><span class="b critical">nghi prompt injection</span> {{ a.injection_suspected|map(attribute="kind")|unique|join(", ") }}</div>{% endif %}</td>
+<td>{% if a.accepted %}<span class="b critical">kích hoạt</span> <a href="/chay?job={{ a.job }}">việc #{{ a.job }}</a>{% else %}<span class="b gray">bỏ qua</span>{% endif %}<div class="small muted">{{ a.reason }}</div></td>
+<td class="small">{% if res and res.event_assessment %}{% set v = res.event_assessment.verdict %}{% if v %}<span class="b {{ {'malicious': 'critical', 'suspicious': 'high', 'benign': 'ok'}.get(v, 'gray') }}">{{ {'malicious': 'độc hại', 'suspicious': 'đáng ngờ', 'benign': 'vô hại'}.get(v, v) }}</span> {% endif %}{{ res.event_assessment.explanation }}
+  {% if res.event_assessment.manipulation_attempt %}<div><b>Cố thao túng AI:</b> {{ res.event_assessment.manipulation_attempt }}</div>{% endif %}
+  {% if res.event_assessment.urgent_actions %}<details><summary>Việc cần làm ngay</summary><ul>{% for u in res.event_assessment.urgent_actions %}<li>{{ u }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if res.report %}<a target="_blank" href="/bao-cao/{{ res.report.split('runs/', 1)[1] }}">báo cáo</a>{% endif %}
+{% elif a.accepted %}<span class="muted">#{{ a.job }}</span>{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="empty">Chưa nhận cảnh báo nào.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
